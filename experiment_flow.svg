@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="292" viewBox="0 0 960 292" fill="none">
+  <defs>
+    <linearGradient id="zoneExec" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#EEF2FF"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#1E1B4B" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <!-- Background canvas -->
+  <rect width="960" height="292" rx="16" fill="#FAFAFD"/>
+
+  <!-- ZONE 1: Free Preparation Zone -->
+  <rect x="16" y="16" width="444" height="214" rx="14" fill="#F4F5F9" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <circle cx="36" cy="38" r="4.5" fill="#10B981"/>
+  <text x="48" y="43" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#0F766E">阶段一 · 准备与报价（不上真机 · 不扣费）</text>
+  <text x="444" y="43" text-anchor="end" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" fill="#64748B">想换机器或改参数？直接重来</text>
+
+  <!-- Card 01 -->
+  <g filter="url(#cardShadow)">
+    <rect x="30" y="58" width="194" height="154" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+  </g>
+  <rect x="44" y="72" width="48" height="22" rx="6" fill="#ECE8FF"/>
+  <text x="68" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#5038D9">01</text>
+  <text x="44" y="118" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15.5" font-weight="700" fill="#17151F">连接并选机器</text>
+  <text x="44" y="143" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">读取环境密钥自动认证</text>
+  <text x="44" y="164" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">选设备标识 short_code</text>
+  <text x="44" y="185" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">设采样次数 shots</text>
+
+  <!-- Arrow 01 -> 02 -->
+  <path d="M229 135 H247 M242 130 L248 135 L242 140" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Card 02 -->
+  <g filter="url(#cardShadow)">
+    <rect x="252" y="58" width="194" height="154" rx="11" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  </g>
+  <rect x="266" y="72" width="48" height="22" rx="6" fill="#ECE8FF"/>
+  <text x="290" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#5038D9">02</text>
+  <rect x="372" y="72" width="60" height="22" rx="6" fill="#F1F5F9"/>
+  <text x="402" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#334155">prepare</text>
+  <text x="266" y="118" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15.5" font-weight="700" fill="#17151F">上传拿报价单</text>
+  <text x="266" y="143" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">返回报价单 quote</text>
+  <text x="266" y="164" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">保存准备编号：</text>
+  <rect x="266" y="173" width="128" height="22" rx="5" fill="#ECFDF5"/>
+  <text x="330" y="188" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#047857">preparation.id</text>
+
+  <!-- Gate Connector between Zone 1 and Zone 2 -->
+  <path d="M460 135 H498 M492 129 L499 135 L492 141" stroke="#5038D9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="455" y="96" width="50" height="22" rx="11" fill="#5038D9"/>
+  <text x="480" y="111" text-anchor="middle" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">核对后</text>
+
+  <!-- ZONE 2: Execution Zone -->
+  <rect x="500" y="16" width="444" height="214" rx="14" fill="url(#zoneExec)" stroke="#C4B5FD" stroke-width="1.5"/>
+  <circle cx="520" cy="38" r="4.5" fill="#5038D9"/>
+  <text x="532" y="43" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#4338CA">阶段二 · 确认与取结果（进入提交流程）</text>
+  <text x="928" y="43" text-anchor="end" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" fill="#6366F1">关窗口也不丢进度</text>
+
+  <!-- Card 03 -->
+  <g filter="url(#cardShadow)">
+    <rect x="514" y="58" width="194" height="154" rx="11" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  </g>
+  <rect x="528" y="72" width="48" height="22" rx="6" fill="#5038D9"/>
+  <text x="552" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">03</text>
+  <rect x="634" y="72" width="60" height="22" rx="6" fill="#ECE8FF"/>
+  <text x="664" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#5038D9">confirm</text>
+  <text x="528" y="118" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15.5" font-weight="700" fill="#17151F">确认提交任务</text>
+  <text x="528" y="143" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">进入平台队列（可排队）</text>
+  <text x="528" y="164" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">厂商接收后给任务号：</text>
+  <rect x="528" y="173" width="68" height="22" rx="5" fill="#ECE8FF"/>
+  <text x="562" y="188" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="12" font-weight="700" fill="#5038D9">job_id</text>
+
+  <!-- Arrow 03 -> 04 -->
+  <path d="M713 135 H731 M726 130 L732 135 L726 140" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Card 04 -->
+  <g filter="url(#cardShadow)">
+    <rect x="736" y="58" width="194" height="154" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+  </g>
+  <rect x="750" y="72" width="48" height="22" rx="6" fill="#5038D9"/>
+  <text x="774" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">04</text>
+  <rect x="862" y="72" width="54" height="22" rx="6" fill="#F1F5F9"/>
+  <text x="889" y="87" text-anchor="middle" font-family="Consolas, SFMono-Regular, monospace" font-size="11.5" font-weight="700" fill="#334155">result</text>
+  <text x="750" y="118" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15.5" font-weight="700" fill="#17151F">等待并下载结果</text>
+  <text x="750" y="143" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">凭原编号查进度并等待</text>
+  <text x="750" y="164" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">完成后下载回 Python：</text>
+  <text x="750" y="185" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="600" fill="#334155">测量计数 / 概率分布</text>
+
+  <!-- Bottom fast-track bar -->
+  <rect x="16" y="244" width="928" height="34" rx="8" fill="#F2F1F8" stroke="#E2E0EE" stroke-width="1"/>
+  <text x="32" y="266" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="600" fill="#4C1D95">快捷自动入口：</text>
+  <text x="122" y="266" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#525266">若无需每次人工核对报价，可用 submit_job（Core）或 backend.run（Qiskit）自动完成报价与等待，再读取结果。</text>
+</svg>

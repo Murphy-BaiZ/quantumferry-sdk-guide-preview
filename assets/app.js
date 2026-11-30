@@ -1,0 +1,44 @@
+import GithubSlugger from './vendor/github-slugger/index.js';
+const $=id=>document.getElementById(id);
+const chapters=await fetch('./chapters.json').then(r=>{if(!r.ok)throw Error('无法载入章节目录');return r.json()});
+const names=new Set(chapters.map(c=>c.file));
+const originals=new Map();
+const storagePrefix='quantumferry-sdk-review-20261130:';
+let current,mode='read',timer,toastTimer,loadSerial=0;
+let storageOK=true;
+const md=window.markdownit({html:true,breaks:false,linkify:false,typographer:false});
+const escape=md.utils.escapeHtml;
+md.renderer.rules.fence=(tokens,i)=>{const t=tokens[i];return `<div class="code-block"><div class="code-toolbar"><span>${escape(t.info||'text')}</span><button class="copy-code" type="button">复制代码</button></div><pre><code>${escape(t.content)}</code></pre></div>`;};
+md.renderer.rules.table_open=()=>'<div class="table-scroll"><table>';
+md.renderer.rules.table_close=()=>'</table></div>';
+function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2800)}
+function notice(kind){$('notice-title').textContent=kind==='package'?'公开预览不提供安装包':'该章节正在改写中';$('notice-text').textContent=kind==='package'?'这里用于审阅手册的内容与排版。SDK 安装包及内部发布资料不包含在公开仓库中，请通过团队提供的正式渠道获取。':'当前公开审阅范围为 SDK Core 前 10 章，此章节暂不包含在本次预览中。';$('notice-dialog').showModal()}
+function readSaved(file){try{return localStorage.getItem(storagePrefix+file)}catch{storageOK=false;return null}}
+function save(){try{if($('md-input').value===originals.get(current.file))localStorage.removeItem(storagePrefix+current.file);else localStorage.setItem(storagePrefix+current.file,$('md-input').value);storageOK=true}catch{storageOK=false}status()}
+function status(){const modified=$('md-input').value!==originals.get(current.file);$('save-status').textContent=!storageOK?'暂存不可用，请导出':modified?'修改已暂存于此浏览器':'初始样稿';$('save-status').classList.toggle('modified',modified||!storageOK)}
+function routeLink(a){const href=a.getAttribute('href')||'';if(href.startsWith('#')){if(href==='#next')a.setAttribute('href','#下一步');return}if(/^(https?:|mailto:)/i.test(href)){a.target='_blank';a.rel='noopener noreferrer';return}
+ const clean=href.split('#')[0];const base=clean.split('/').pop();const hash=href.includes('#')?'#'+href.split('#').slice(1).join('#'):'';
+ if(/\.whl$/.test(base)||base.startsWith('RELEASE_NOTES')){a.href='./unavailable.html';a.dataset.notice='package';a.classList.add('pending-link');return}
+ if(base.endsWith('.html')||base.endsWith('.md')){const file=base.replace(/\.(html|md)$/,'.md');if(names.has(file)){a.href='./index.html?file='+encodeURIComponent(file)+hash;a.dataset.chapter=file}else{a.href='./'+base.replace(/\.md$/,'.html');a.dataset.notice='chapter';a.classList.add('pending-link');a.title='该章节正在改写中'}}
+}
+function render(){const tokens=md.parse($('md-input').value,{});const slugger=new GithubSlugger();for(let i=0;i<tokens.length;i++){if(tokens[i].type==='heading_open'){const label=md.renderInline(tokens[i+1].content).replace(/<[^>]*>/g,'');tokens[i].attrSet('id',slugger.slug(label))}}
+ const html=md.renderer.render(tokens,md.options,{});$('document').innerHTML=DOMPurify.sanitize(html,{ADD_ATTR:['target'],FORBID_TAGS:['style','iframe','form','input','textarea','object','embed'],FORBID_ATTR:['style']});
+ for(const quote of $('document').querySelectorAll('blockquote')){const p=quote.querySelector('p');if(!p)continue;const m=p.textContent.match(/^\[!(NOTE|IMPORTANT|WARNING|TIP|CAUTION)\]/);if(!m)continue;const tag=m[1];p.innerHTML=p.innerHTML.replace(/^\[!(NOTE|IMPORTANT|WARNING|TIP|CAUTION)\]\s*/,'');if(!p.textContent.trim())p.remove();quote.className='admonition '+tag.toLowerCase();const title=document.createElement('div');title.className='admonition-title';title.textContent={NOTE:'提示',IMPORTANT:'重要',WARNING:'注意',TIP:'建议',CAUTION:'注意'}[tag];quote.prepend(title)}
+ for(const a of $('document').querySelectorAll('a'))routeLink(a);
+ for(const img of $('document').querySelectorAll('img')){const src=img.getAttribute('src')||'';if(src.startsWith('attachment:'))img.src='./'+src.slice(11);else if(src.split('/').pop()==='experiment_flow.png')img.src='./experiment_flow.png';else if(!src.startsWith('data:')&&!src.startsWith('./')&&!/^experiment_flow\.(svg|png)$/.test(src)){img.removeAttribute('src');img.alt='外部图片未加载：'+img.alt}}
+ $('section-nav').replaceChildren();for(const h of $('document').querySelectorAll('h2,h3')){const a=document.createElement('a');a.href='#'+encodeURIComponent(h.id);a.textContent=h.textContent;a.className='depth-'+h.tagName.slice(1);$('section-nav').append(a)}
+}
+async function openChapter(file,{push=true,hash=''}={}){const serial=++loadSerial;const chapter=chapters.find(c=>c.file===file);if(!chapter){notice('chapter');return}if(current)save();clearTimeout(timer);
+ if(!originals.has(file)){const res=await fetch('./chapters/'+encodeURIComponent(file));if(!res.ok)throw Error('章节载入失败');originals.set(file,(await res.text()).replace(/\r\n?/g,'\n'))}if(serial!==loadSerial)return;
+ current=chapter;$('md-input').value=readSaved(file)??originals.get(file);$('source-title').textContent=file;$('chapter-kicker').textContent=chapter.number+' / SDK CORE';$('download-notebook').href='./'+chapter.notebook;$('chapter-counter').textContent=chapter.number+' / 10';$('previous').disabled=chapters.indexOf(chapter)===0;$('next').disabled=chapters.indexOf(chapter)===chapters.length-1;document.title=chapter.title+' · QuantumFerry SDK 审阅';
+ for(const a of $('chapter-nav').querySelectorAll('a')){const active=a.dataset.chapter===file;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(push)history.pushState({file},'', './index.html?file='+encodeURIComponent(file)+hash);render();status();requestAnimationFrame(()=>{if(hash)document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();else window.scrollTo({top:0,behavior:'instant'})})}
+function setMode(next){mode=next;$('studio').classList.toggle('editing',mode==='edit');document.querySelector('.source-pane').hidden=mode!=='edit';for(const name of ['read','edit']){$(name+'-mode').classList.toggle('selected',mode===name);$(name+'-mode').setAttribute('aria-pressed',String(mode===name))}}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('已复制，可粘贴发送')}catch{toast('复制不可用，请使用“下载 .md”保存')}}
+function download(){save();const url=URL.createObjectURL(new Blob([$ ('md-input').value],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=current.file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出 '+current.file)}
+for(const c of chapters){const a=document.createElement('a');a.className='chapter-tab';a.href='./index.html?file='+encodeURIComponent(c.file);a.dataset.chapter=c.file;const heading=document.createElement('span');heading.className='tab-heading';const num=document.createElement('span');num.className='tab-number';num.textContent=c.number;heading.append(num,document.createTextNode(c.title));const file=document.createElement('span');file.className='tab-file';file.textContent=c.file;a.append(heading,file);$('chapter-nav').append(a)}
+document.addEventListener('click',e=>{const copyButton=e.target.closest('.copy-code');if(copyButton){copy(copyButton.closest('.code-block').querySelector('code').textContent);return}const a=e.target.closest('a');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;if(a.dataset.notice){e.preventDefault();notice(a.dataset.notice)}else if(a.dataset.chapter){e.preventDefault();const url=new URL(a.href);openChapter(a.dataset.chapter,{hash:url.hash}).catch(showError)}});
+$('md-input').addEventListener('input',()=>{save();clearTimeout(timer);timer=setTimeout(render,160)});$('read-mode').onclick=()=>setMode('read');$('edit-mode').onclick=()=>setMode('edit');$('download-md').onclick=download;$('copy-md').onclick=()=>copy($('md-input').value);$('restore').onclick=()=>{if($('md-input').value===originals.get(current.file)){toast('当前已是初始样稿');return}if(confirm('恢复当前章节的初始样稿？本浏览器中该章节的修改将被清除。')){$('md-input').value=originals.get(current.file);save();render();toast('已恢复初始样稿')}};$('previous').onclick=()=>openChapter(chapters[chapters.indexOf(current)-1].file);$('next').onclick=()=>openChapter(chapters[chapters.indexOf(current)+1].file);
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();download()}});window.addEventListener('popstate',()=>openChapter(new URLSearchParams(location.search).get('file')||'index.md',{push:false,hash:location.hash}).catch(showError));window.addEventListener('beforeunload',()=>current&&save());
+function showError(error){$('document').textContent='载入失败，请刷新页面重试。';toast(error.message)}
+await openChapter(new URLSearchParams(location.search).get('file')||'index.md',{push:false,hash:location.hash}).catch(showError);

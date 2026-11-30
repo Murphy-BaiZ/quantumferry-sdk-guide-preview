@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="QuantumFerry SDK Core 用户手册前 10 章。阅读、切换章节、在浏览器内试改并导出 Markdown。">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>SDK 手册审阅工作台 · QuantumFerry</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <link rel="stylesheet" href="./assets/syntax.css">
+  <link rel="stylesheet" href="./assets/portal.css">
+  <link rel="stylesheet" href="./assets/workbench.css">
+  <script defer src="./assets/vendor/markdown-it.min.js"></script>
+  <script defer src="./assets/vendor/purify.min.js"></script>
+  <script type="module" src="./assets/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#document">跳到正文</a>
+<header class="workbench-header">
+  <div class="masthead"><a class="wordmark" href="./index.html" aria-label="QuantumFerry 手册首页"><span class="q-mark" aria-hidden="true">Q</span>QuantumFerry<span class="brand-divider"></span><span class="workspace-name">SDK 手册审阅工作台</span></a><span class="draft-badge">审阅稿 · 2026.11.30</span></div>
+  <div class="nav-label"><span>SDK CORE <span class="muted">/ 前 10 章</span></span><span class="nav-hint">选择章节开始阅读</span></div>
+  <nav id="chapter-nav" class="chapter-nav" aria-label="手册章节"></nav>
+</header>
+<div class="workbench-toolbar">
+  <div class="view-switch" role="group" aria-label="阅读与编辑模式"><button id="read-mode" class="selected" aria-pressed="true">阅读视图</button><button id="edit-mode" aria-pressed="false">双栏编辑</button></div>
+  <div class="save-status" id="save-status" role="status">初始样稿</div>
+  <div class="actions"><button id="download-md" title="下载当前章节的 Markdown 文件">下载 .md</button><button id="copy-md">复制全文</button><button id="restore" class="quiet">恢复初稿</button></div>
+</div>
+<div class="review-context"><span>浏览器内的修改仅保存在当前设备，可下载或复制后交回。</span><span>审阅版本 0.4.16+20261116.pennylanealigned</span></div>
+<main class="studio" id="studio">
+  <section class="source-pane" aria-label="Markdown 编辑器" hidden><div class="pane-label"><label for="md-input" id="source-title">Markdown 源码</label><span>实时预览 · Ctrl / ⌘ + S 导出</span></div><textarea id="md-input" spellcheck="false" aria-label="当前章节 Markdown 源码"></textarea></section>
+  <section class="reading-pane" aria-label="手册正文"><div class="chapter-context"><span id="chapter-kicker">01 / SDK CORE</span><a id="download-notebook" href="#" download>下载本章 Notebook</a></div><article id="document" tabindex="-1"><p class="loading">正在载入手册…</p></article><nav class="chapter-pager" aria-label="前后章节"><button id="previous">上一章</button><span id="chapter-counter"></span><button id="next">下一章</button></nav><footer class="reading-footer">QuantumFerry · SDK Core 手册审阅稿<span>代码仅供阅读，不会在此页面运行。</span></footer></section>
+  <aside class="section-toc" aria-label="本页目录"><div class="toc-label">本页目录</div><nav id="section-nav"></nav><div class="toc-note">先阅读，再试改。<br>原始样稿随时可恢复。</div></aside>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="notice-dialog"><form method="dialog"><span class="dialog-label">预览范围说明</span><h2 id="notice-title">该章节正在改写中</h2><p id="notice-text">当前公开审阅范围为 SDK Core 前 10 章，此章节暂不包含在本次预览中。</p><button class="primary" value="close">返回阅读</button></form></dialog>
+<noscript><p>此工作台需要启用 JavaScript。你也可以在 GitHub 仓库的 chapters 目录阅读 Markdown 文件。</p></noscript>
+</body></html>
