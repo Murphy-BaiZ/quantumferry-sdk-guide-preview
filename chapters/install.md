@@ -1,6 +1,6 @@
 # 安装 SDK
 
-本页对应最新安装包 `0.4.16+20261116.pennylanealigned`。按照下方顺序检查 Python 版本、创建独立虚拟环境并完成安装，全过程两三分钟即可完成。
+本页对应最新安装包 `0.4.16+20261116.pennylanealigned`。按照下方顺序完成 Python 版本检查、虚拟环境创建与模块安装（首次安装耗时取决于下载速度与所选扩展）。
 
 **读完这一页，你能够**：
 
@@ -24,8 +24,8 @@
 
 将安装包下载到你的项目文件夹中（安装完后直接通过第 4 步代码核验版本即可）：
 
-- [下载 SDK 0.4.16+20261116.pennylanealigned 安装包（.whl）](../../sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl)
-- [查看本版本更新说明](../../sdk/RELEASE_NOTES-0.4.16+20261116.pennylanealigned.txt)
+- [下载 SDK 0.4.16+20261116.pennylanealigned 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl)
+- [查看本版本更新说明](sdk/RELEASE_NOTES-0.4.16+20261116.pennylanealigned.txt)
 
 ## 3. 创建虚拟环境并安装
 
@@ -82,7 +82,7 @@ print(__version__)
 
 ## 5. 旧版本升级与新旧写法对照
 
-第一次安装的新用户可以直接跳到[下一步](#next)。如果你电脑里装过旧版 SDK，按下面两步升级并对照改动即可。
+第一次安装的新用户可以直接跳到[下一步](#下一步)。如果你电脑里装过旧版 SDK，按下面两步升级并对照改动即可。
 
 ### 5.1 覆盖升级命令
 

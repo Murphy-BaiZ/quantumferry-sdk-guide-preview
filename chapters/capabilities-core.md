@@ -6,7 +6,7 @@
 
 - 一眼分清真机与云模拟机的支持能力、测量要求以及各自输出的结果数据。
 - 使用 `BackendCapabilities` 和 `configuration_schema` 查看单台设备的门集、可用物理比特、连接拓扑与可调参数。
-- 掌握**真机逻辑比特 / 固定物理比特**的配置方法，以及 **\*模拟机（全振幅、含噪、部分/单振幅）** 的操作与结果读取。
+- 掌握**真机逻辑比特 / 固定物理比特**的配置方法，以及**模拟机（全振幅、含噪、部分/单振幅）**的操作与结果读取。
 
 **开始前**：已完成 [连接与认证](connection.html)，并按 [设备发现与选择](backend-discovery.html) 拿到了目标设备的 `short_code`。
 
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- | --- |
 | **本源超导真机**<br>（如 `origin:WK_C180_2`） | • `logical`（逻辑）<br>• `physical`（物理） | 末尾**必须有** `measure` | • `mapping`、`optimization`<br>• `amend_flag`（`0`/`1`/`3`）<br>• `use_cz_pattern` | • **整数测量计数**：调 `download_job_result(job).get_counts()`<br>• **误差修正权重**（设 `amend_flag=1/3` 时）：调 `result.get_corrected_distribution()` |
 | **本源光量子真机**<br>（如 `origin:PQPUMESH8`） | 以设备能力声明为准 | 末尾**必须有** `measure` | • `mapping`、`optimization`<br>• 不支持 `amend_flag` 与 `use_cz_pattern` | • **整数测量计数**：调 `download_job_result(job).get_counts()` |
-| **本源云模拟机**<br>（含全振幅、含噪、部分振幅、单振幅，详见 *第 4 节） | 仅 `logical`（逻辑） | • 全振幅 / 含噪：**必须有** `measure`<br>• 部分 / 单振幅：**不能有** `measure` | • 不能传真机编译/修正开关<br>• 按仿真类别填 `"simulator": {...}` | • **全振幅（默认）**：返回 `0~1` 理论概率，读 `download_job_result(job).primary_value`<br>• **含噪模拟**：返回整数计数，调 `download_job_result(job).get_counts()`<br>• **部分 / 单振幅**：返回复数概率幅，调 `download_job_output(job)["result"]` |
+| **本源云模拟机**<br>（含全振幅、含噪、部分振幅、单振幅，详见第 4 节） | 仅 `logical`（逻辑） | • 全振幅 / 含噪：**必须有** `measure`<br>• 部分 / 单振幅：**不能有** `measure` | • 不能传真机编译/修正开关<br>• 按仿真类别填 `"simulator": {...}` | • **全振幅 / 含噪模拟**：均返回 `0~1` 概率字典，读 `download_job_result(job).primary_value`<br>• **部分 / 单振幅**：返回复数概率幅，调 `download_job_output(job)["result"]` |
 
 ## 2. 查询单台设备的硬件能力与可调参数
 
@@ -27,6 +27,7 @@
 用 `scheduler.get_backend_class(backend_id)` 获取设备目录模型 `resource`，再交给 `capabilities_from_backend(resource)` 解析出结构化的能力对象 `caps`（也可一步调用 `caps = get_capabilities(backend_id, scheduler=scheduler)`）：
 
 ```python
+import os
 from quantum_source_sdk import (
     SchedulerClient,
     JobSubmissionConfig,
@@ -36,7 +37,12 @@ from quantum_source_sdk import (
 
 # Uses QUANTUM_SOURCE_API_URL and SDK key credentials from your environment
 scheduler = SchedulerClient()
-backend_id = input("Backend short_code: ").strip()
+backend_id = os.getenv("QUANTUM_SOURCE_BACKEND") or input("Backend short_code: ").strip()
+organization_id = (
+    os.getenv("QUANTUM_SOURCE_ORGANIZATION_ID")
+    or input("Organization ID (optional if only one): ").strip()
+    or None
+)
 
 resource = scheduler.get_backend_class(backend_id)
 caps = capabilities_from_backend(resource)
@@ -126,6 +132,7 @@ validate_execution_controls(origin_controls, device_schema, path="logical")
 
 logical_config = JobSubmissionConfig(
     backend_class_id=resource.short_code,
+    organization_id=organization_id,
     name="bell-logical-configured",
     shots=128,
     input_format="openqasm2",
@@ -140,6 +147,11 @@ logical_config = JobSubmissionConfig(
 希望自己指定芯片上的物理比特时，先检查 `caps.supports_execution_path("physical")`，再从 `caps.topology.coupling_map` 和 `caps.available_qubits` 中挑一对当前可用且直接相连的物理比特，使用 OpenQASM 3.0 的 `$数字` 语法编写线路：
 
 ```python
+from quantum_source_sdk.execution_options import (
+    compiler_configuration_schema,
+    validate_execution_controls,
+)
+
 if not caps.supports_execution_path("physical"):
     raise RuntimeError(f"{resource.short_code} does not support fixed physical circuits.")
 
@@ -148,6 +160,8 @@ connected_pairs = [
     (u, v) for (u, v) in caps.topology.coupling_map
     if u in available_set and v in available_set
 ]
+if not connected_pairs:
+    raise RuntimeError("该设备未提供可用的相邻物理比特对；请更换设备或检查能力数据。")
 q0, q1 = connected_pairs[0]
 print("Selected connected physical qubits:", q0, q1)
 
@@ -165,10 +179,12 @@ physical_controls = {
     "mapping": False,
     "optimization": False,
 }
+device_schema = compiler_configuration_schema(resource, include_execution_paths=True)
 validate_execution_controls(physical_controls, device_schema, path="physical")
 
 physical_config = JobSubmissionConfig(
     backend_class_id=resource.short_code,
+    organization_id=organization_id,
     name="bell-physical",
     shots=128,
     input_format="openqasm3",
@@ -196,6 +212,7 @@ physical_config = JobSubmissionConfig(
 ```python
 sim_prob_config = JobSubmissionConfig(
     backend_class_id="origin:full_amplitude",
+    organization_id=organization_id,
     name="sim-probabilities",
     shots=128,
     input_format="openqasm2",
@@ -207,11 +224,11 @@ sim_prob_config = JobSubmissionConfig(
 # probabilities = result.primary_value
 ```
 
-### 4.2 含噪采样模拟
+### 4.2 含噪模拟（概率输出）
 
 - **使用机器**：同样使用 `backend_class_id="origin:full_amplitude"`（通过配置切换为含噪任务）。
 - **怎么操作**：编写末尾带 `measure` 的线路；在 `configuration_data["simulator"]` 中设置 `"task_type": "noise"`，并在 `"noise"` 字典中填入噪声模型 `model`、单比特门参数 `single_params` 和双比特门参数 `double_params`。
-- **得到什么结果**：按设定的 `shots` 执行带噪声采样，返回各比特串出现的**整数测量计数**（`ResultKind.COUNTS`），调用 `scheduler.download_job_result(job).get_counts()` 读取。
+- **得到什么结果**：尽管提交时指定了采样次数 `shots`，本源 `origin:full_amplitude` 含噪任务返回的仍是归一化**概率字典**（`ResultKind.PROBABILITIES`，如 `{'00': 0.484375, '11': 0.515625}`），请调用 `scheduler.download_job_result(job).primary_value` 读取（无整数 `counts` 通道，调用 `get_counts()` 会抛出 `ResultChannelUnavailableError`）。
 - **特别注意**：
   - 6 种概率型噪声模型（`BITFLIP_KRAUS_OPERATOR`、`BIT_PHASE_FLIP_OPERATOR`、`DAMPING_KRAUS_OPERATOR`、`DEPHASING_KRAUS_OPERATOR`、`DEPOLARIZING_KRAUS_OPERATOR`、`PHASE_DAMPING_OPERATOR`）：`single_params` 与 `double_params` 各传 **1 个** `0~1` 之间的概率值，如 `[0.01]`。
   - 退相干噪声模型（`DECOHERENCE_KRAUS_OPERATOR`）：`single_params` 与 `double_params` 各传 **3 个**正数 `[T1, T2, gate_time]`（采用相同时间单位，且须满足 `T2 <= 2 * T1`）。
@@ -219,6 +236,7 @@ sim_prob_config = JobSubmissionConfig(
 ```python
 sim_noise_config = JobSubmissionConfig(
     backend_class_id="origin:full_amplitude",
+    organization_id=organization_id,
     name="sim-depolarizing-noise",
     shots=128,
     input_format="openqasm2",
@@ -236,7 +254,8 @@ sim_noise_config = JobSubmissionConfig(
 )
 
 # After confirm() and wait_for_submission(...) complete as `job`:
-# counts = scheduler.download_job_result(job).get_counts()
+# result = scheduler.download_job_result(job)
+# probabilities = result.primary_value
 ```
 
 ### 4.3 部分振幅与单振幅模拟
@@ -259,6 +278,7 @@ cx q[0],q[1];
 
 sim_amp_config = JobSubmissionConfig(
     backend_class_id="origin:partial_amplitude",
+    organization_id=organization_id,
     name="sim-partial-amplitude",
     shots=128,
     input_format="openqasm2",
@@ -288,7 +308,7 @@ scheduler.close()
 
 ## 下一步
 
-- 查看 `JobSubmissionConfig` 全部字段说明以及合法 OpenQASM 转换报错的改写方法：前往 [任务提交与报价](job-submission.html)。
+- 查看 `JobSubmissionConfig` 全部字段、输入方式与报价确认规则：前往 [任务提交与报价](job-submission.html)。
 - 按提交编号或任务编号恢复查询、翻页浏览任务与取消边界：前往 [任务查询与分页](job-query.html)。
 - 查看各结果通道详情与完整异常状态码总览表：前往 [结果与常见问题](results.html)。
 

@@ -30,6 +30,7 @@ from quantum_source_sdk import SchedulerClient, list_backends
 
 # Uses QUANTUM_SOURCE_API_URL and SDK key credentials from your environment
 scheduler = SchedulerClient()
+provider_id = None  # Default to all providers; Section 2.1 can narrow this filter
 
 page = scheduler.management.list_backend_classes(limit=100)
 devices = list(page.backend_classes)
@@ -114,8 +115,7 @@ selected_devices = [
     item for item in devices
     if (item.status or "").strip().casefold() == "online"
     and item.accepting_jobs is not False
-    and item.num_qubits is not None
-    and item.num_qubits >= minimum_qubits
+    and (item.num_qubits is None or item.num_qubits >= minimum_qubits)
 ]
 
 for item in selected_devices:
@@ -126,7 +126,7 @@ for item in selected_devices:
 
 - `(item.status or "").strip().casefold() == "online"`：统一转为小写比较，筛出当前在线的设备。
 - `item.accepting_jobs is not False`：排除明确声明暂停收单的设备，同时保留未单独声明该项（`None`）的设备。
-- `item.num_qubits is not None and item.num_qubits >= minimum_qubits`：先过滤未声明比特数的条目，再判断比特规模是否够用。
+- `item.num_qubits is None or item.num_qubits >= minimum_qubits`：云模拟器不声明固定硬件比特上限（`num_qubits` 为 `None`），保留 `None` 可防止筛模拟器时被误过滤为空列表；若只想筛选达到指定比特数的量子真机，再加上 `and item.is_hardware is True and item.num_qubits is not None` 即可。
 
 若还需按名称关键词或具体类别（`type`）进一步缩小范围，可继续执行（直接回车留空代表不限制该条件）：
 

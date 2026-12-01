@@ -39,7 +39,7 @@ Qiskit 插件和 PennyLane 插件底层都基于 Core SDK 与平台通信。日�
 
 四步主流程：**01 连接并选机器 → 02 上传拿报价单 → 03 确认提交任务 → 04 等待完成并下载结果**（详见 [结果与常见问题](results.html)）。
 
-全流程只需保存好两个编号：拿到报价单后先保存准备编号 **`prepared.preparation.id`**（确认提交后，回执中的 `submission_id` 与它相同，用来跟踪同一次提交与排队进度）；等上游设备正式接收任务后，还会提供任务号 **`job_id`**（对应 `job.id`），用来查运行状态和下载结果。第一次上手建议按 `01 → 04` 分步执行，每一步返回了什么都能看清。
+全流程只需保存好两类编号：拿到报价单后先保存**提交准备号**（用来跟踪同一次提交与平台排队进度）；等上游设备正式接收任务后，再保存分配的**平台任务号**（用来查运行状态和下载结果；Core、Qiskit 与 PennyLane 读取这两类编号的具体属性见各自入门章节）。第一次上手建议按 `01 → 04` 分步执行，每一步返回了什么都能看清。
 
 ## 4. 认识五个常用对象
 
@@ -61,7 +61,7 @@ Qiskit 插件和 PennyLane 插件底层都基于 Core SDK 与平台通信。日�
 | --- | --- |
 | 用 Core 提交 `.qasm` 文件、设置超时或批量提交多条任务 | [Core 入门与示例](core.html) → [任务提交与报价](job-submission.html) |
 | 筛选在线设备、查量子比特连接拓扑、设置编译或读数修正开关 | [设备发现与选择](backend-discovery.html) → [Core 设备配置](capabilities-core.html)（插件见 [Qiskit](capabilities-qiskit.html) / [PennyLane](capabilities-pennylane.html)） |
-| 自己指定芯片上的物理比特编号 | [Core 设备配置](capabilities-core.html) 或 [编译与物理布局](compilation.html) |
+| 自己指定芯片上的物理比特编号 | [Core 设备配置](capabilities-core.html) 或 [Qiskit 设备能力与编译配置](capabilities-qiskit.html) |
 | 用 Qiskit `Sampler` / `Estimator` 采样或算期望值 | [Qiskit 入门与示例](qiskit.html) → [Sampler 与 Estimator](qiskit-primitives.html) |
 | 用 PennyLane 算概率、期望值或参数梯度 | [PennyLane 入门与示例](pennylane.html) → [测量、shots 与梯度](pennylane-measurements.html) |
 | 等待超时找回原任务、排查报错、读取计数或修正分布 | [任务查询与分页](job-query.html) → [结果与常见问题](results.html) |

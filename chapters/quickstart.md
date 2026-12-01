@@ -16,7 +16,7 @@
 按《连接与认证》配好系统环境变量后，创建 `SchedulerClient` 并列出可用设备（若仍在同一会话沿用上一页已创建的 `scheduler`，保留导入语句、跳过 `scheduler = ...` 一行即可）：
 
 ```python
-from quantum_source_sdk import SchedulerClient, JobSubmissionConfig
+from quantum_source_sdk import SchedulerClient, JobSubmissionConfig, ResultKind
 
 # Uses QUANTUM_SOURCE_API_URL and QUANTUM_SOURCE_SDK_KEY from your environment
 scheduler = SchedulerClient()
@@ -30,7 +30,7 @@ for item in page.backend_classes:
 
 ## 2. 选择设备和组织
 
-查询当前账号可用的组织，并按提示填入目标设备的 `short_code` 与组织 ID（若你的账号只属于 1 个组织，组织 ID 直接回车留空即可自动选用）：
+查询当前账号可用的组织，并按提示填入目标设备的 `short_code` 与组织 ID（本页 Bell 线路末尾带 `measure`，适用于量子真机、全振幅模拟机 `origin:full_amplitude` 及含噪模拟；部分振幅与单振幅模拟要求不含 `measure`，见 [Core 设备配置](capabilities-core.html)）：
 
 ```python
 org_page = scheduler.management.list_user_organizations(limit=100)
@@ -100,20 +100,26 @@ print(receipt.submission_status, receipt.job_id)
 - `receipt.submission_status` 为 `"queued"` 或 `"submitting"`，且 `receipt.job_id` 为 `None`：平台已接受确认并正在排队发往上游设备，尚未分配最终 `job_id`。
 - `receipt.submission_status` 为 `"submitted"`，且 `receipt.job_id` 已有值：上游设备已正式受理该任务。
 
-## 6. 等待结果并读取计数
+## 6. 等待结果并读取数据
 
-凭保存的 `submission_id` 等待任务完成，再调用 `download_job_result` 下载并解析结果：
+凭保存的 `submission_id` 等待任务完成，再调用 `download_job_result` 下载并按返回通道类型读取结果：
 
 ```python
 job = scheduler.wait_for_submission(submission_id, timeout_seconds=300)
 result = scheduler.download_job_result(job)
-counts = result.get_counts()
-print(result.result_kind)
-print(counts)
+print("result_kind:", result.result_kind)
+
+if result.result_kind == ResultKind.COUNTS:
+    counts = result.get_counts()
+    print("Counts:", counts)
+elif result.result_kind == ResultKind.PROBABILITIES:
+    print("Probabilities:", result.primary_value)
+else:
+    print("Primary value:", result.primary_value)
 ```
 
-- `counts` 字典的键是测量到的经典位串（如 `'00'`、`'11'` 等），值是该位串出现的整数次数，所有位串次数之和严格等于本次设定的 `shots` 数。
-- *(注：若所选设备为只返回理论概率分布的模拟器如 `origin:full_amplitude`，`result.result_kind` 为 `ResultKind.PROBABILITIES`，此时读取 `result.primary_value` 获取概率字典即可，详见 [结果与常见问题](results.html)。)*
+- **量子真机（`ResultKind.COUNTS`）**：`counts` 字典的键是测量到的经典位串（如 `'00'`、`'11'` 等），值是该位串出现的整数次数，所有位串次数之和严格等于本次设定的 `shots` 数。
+- **全振幅与含噪模拟器（`ResultKind.PROBABILITIES`）**：如 `origin:full_amplitude`（包括默认全振幅模式与配置了 `"task_type": "noise"` 的含噪模式）均返回 `0~1` 之间的概率字典，无整数计数通道，统一通过 `result.primary_value` 读取（不能单凭请求中传了 `shots` 就调用 `get_counts()`，详见 [Core 设备配置](capabilities-core.html)）。
 
 ## 7. 等待超时或中断后如何继续读取
 

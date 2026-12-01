@@ -3,60 +3,91 @@
     "file": "index.md",
     "title": "SDK 概览",
     "number": "01",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_index.ipynb"
   },
   {
     "file": "install.md",
     "title": "安装 SDK",
     "number": "02",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_install.ipynb"
   },
   {
     "file": "connection.md",
     "title": "连接与认证",
     "number": "03",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_connection.ipynb"
   },
   {
     "file": "quickstart.md",
     "title": "快速开始",
     "number": "04",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_quickstart.ipynb"
   },
   {
     "file": "core.md",
     "title": "Core 入门与示例",
     "number": "05",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_core.ipynb"
   },
   {
     "file": "backend-discovery.md",
     "title": "设备发现与选择",
     "number": "06",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_backend_discovery.ipynb"
   },
   {
     "file": "capabilities-core.md",
     "title": "Core 设备配置",
     "number": "07",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_capabilities_core.ipynb"
   },
   {
     "file": "job-submission.md",
     "title": "任务提交与报价",
     "number": "08",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_job_submission.ipynb"
   },
   {
     "file": "job-query.md",
     "title": "任务查询与分页",
     "number": "09",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_job_query.ipynb"
   },
   {
     "file": "low-level.md",
     "title": "底层提交协议",
     "number": "10",
+    "group": "SDK CORE",
     "notebook": "sdk_user_guide_low_level.ipynb"
+  },
+  {
+    "file": "qiskit.md",
+    "title": "Qiskit 入门与示例",
+    "number": "11",
+    "group": "QISKIT 插件",
+    "notebook": "sdk_user_guide_qiskit.ipynb"
+  },
+  {
+    "file": "capabilities-qiskit.md",
+    "title": "Qiskit 设备配置与编译",
+    "number": "12",
+    "group": "QISKIT 插件",
+    "notebook": "sdk_user_guide_capabilities_qiskit.ipynb"
+  },
+  {
+    "file": "qiskit-primitives.md",
+    "title": "Qiskit Primitives",
+    "number": "13",
+    "group": "QISKIT 插件",
+    "notebook": "sdk_user_guide_qiskit_primitives.ipynb"
   }
 ]

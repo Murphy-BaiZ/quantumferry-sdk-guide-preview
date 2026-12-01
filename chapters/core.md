@@ -31,7 +31,7 @@
 
 ```python
 import os
-from quantum_source_sdk import SchedulerClient, JobSubmissionConfig
+from quantum_source_sdk import SchedulerClient, JobSubmissionConfig, ResultKind
 
 # Uses QUANTUM_SOURCE_API_URL and SDK key credentials from your environment
 scheduler = SchedulerClient(
@@ -51,7 +51,7 @@ organization_id = (
 | 代码或变量 | 作用说明 |
 | --- | --- |
 | `SchedulerClient(currency="OPEN")` | 自动读取环境中配好的平台地址和密钥建立连接，默认选用 `OPEN` 钱包；需要使用 `FULL` 钱包时，在准备任务前改为 `currency="FULL"`（`scheduler.currency` 为只读属性）。 |
-| `backend_id` | 目标真机或模拟器的 `short_code`（若还未选机器，可先运行 `scheduler.management.list_backend_classes()` 查看在线设备，见 [设备发现与选择](backend-discovery.html)）。 |
+| `backend_id` | 目标真机或模拟器的 `short_code`（主线 Bell 示例带 `measure`，适用于真机、`origin:full_amplitude` 及含噪模拟；部分/单振幅模拟见 [Core 设备配置](capabilities-core.html)；还未选机器可查 [设备发现与选择](backend-discovery.html)）。 |
 | `organization_id` | 本次任务归属的组织 ID，费用从**该组织账户**对应的 `OPEN` 或 `FULL` 钱包中扣除；账号只属于 1 个组织时留空（`None`）会自动选用。 |
 
 ## 2. 定义 Bell 线路与任务配置
@@ -135,8 +135,14 @@ submission = prepared.confirm(wait=False)
 ```python
 job = scheduler.wait_for_submission(submission_id, timeout_seconds=300)
 result = scheduler.download_job_result(job)
-counts = result.get_counts()
-print(counts)
+
+if result.result_kind == ResultKind.COUNTS:
+    counts = result.get_counts()
+    print("Counts:", counts)
+elif result.result_kind == ResultKind.PROBABILITIES:
+    print("Probabilities:", result.primary_value)
+else:
+    print("Result kind:", result.result_kind, "| Value:", result.primary_value)
 ```
 
 - `wait_for_submission`：持续等待该 `submission_id` 完成排队和运行（`timeout_seconds=300` 表示本次在本地最多等 300 秒），完成后返回 `JobRead` 任务对象 `job`。
@@ -144,18 +150,18 @@ print(counts)
 
 ### 如何读懂 `result` 里的不同数据并选对方法
 
-不同类型的设备跑完实验后，产出的原始数据本质不同——**真机和采样模拟器给出的是“每个比特串实际测到了几次”，全振幅模拟器直接算出“每个比特串的理论概率”，而开启了读数误差修正的本源真机还会额外附带一份“数学去噪后的小数权重”**。
+不同类型的设备跑完实验后，产出的原始数据本质不同——**量子真机给出的是“每个比特串实际测到了几次”，本源全振幅与含噪模拟器给出的是“每个比特串在 0~1 之间的概率”，而开启了读数误差修正的本源真机还会额外附带一份“数学去噪后的小数权重”**。
 
 SDK 严格保留这些数据的真实物理含义（不会偷偷把小数概率抽样成假整数，也不会把去噪算出的负数抹成 0），请按下表对照调用：
 
 | 调用的方法或属性 | 返回什么数据 | 什么时候用它 |
 | --- | --- | --- |
-| `result.get_counts()` | 各测量位串实际出现的**整数次数**字典（如 `{'00': 65, '11': 63}`，总和等于 `shots`）。 | 运行**真机**或**采样类模拟器**，需要统计各结果出现次数时。 |
-| `result.primary_value`<br>（配合 `result.result_kind`） | 当前任务的主结果（如全振幅模拟器直接算出的 **0~1 理论概率**字典 `{'00': 0.5, '11': 0.5}`）。 | 运行**不抽样的概率模拟器**（如 `origin:full_amplitude`）时读取（此类结果无计数，调 `get_counts()` 会报错）。 |
+| `result.get_counts()` | 各测量位串实际出现的**整数次数**字典（如 `{'00': 65, '11': 63}`，总和等于 `shots`）。 | 运行返回 `ResultKind.COUNTS` 的**量子真机**（或原生返回整数计数的后端），需要统计各结果出现次数时。 |
+| `result.primary_value`<br>（配合 `result.result_kind`） | 当前任务的主结果（如 **0~1 概率**字典 `{'00': 0.5, '11': 0.5}`）。 | 运行 `origin:full_amplitude`（含默认全振幅与含噪模拟，`ResultKind.PROBABILITIES`）时读取（此类结果无计数通道，调 `get_counts()` 会报 `ResultChannelUnavailableError`）。 |
 | `result.get_corrected_distribution()` | 本源真机读数去噪后的**小数权重**字典（个别项可能为微小负数，总和不一定严格等于 `1`）。 | **仅限本源真机且提交时开启了读数修正（`amend_flag=1` 或 `3`）**；未开启修正（`amend_flag=0`）时调用会报错。 |
 | `result.get_provider_distribution()` | 厂商额外附带的**原始分布权重**字典。 | 厂商返回了附加分布数据、但未开启修正（如 `amend_flag=0`）也想查看该分布时。 |
 
-如果调用了当前任务没有的数据方法，SDK 会抛出 `ResultChannelUnavailableError`（这只代表该任务没有这类数据，原有的 `get_counts()` 仍可正常读取，详见 [结果与常见问题](results.html)）。
+如果调用了当前任务没有的数据方法，SDK 会抛出 `ResultChannelUnavailableError`（这只代表当前任务没有所请求的数据通道，其他实际存在的通道仍可读取；只有返回了整数计数的任务才能调用 `get_counts()`，全振幅默认概率结果请读取 `primary_value`，详见 [结果与常见问题](results.html)）。
 
 ## 6. 更多提交方式（按你的场景选用）
 

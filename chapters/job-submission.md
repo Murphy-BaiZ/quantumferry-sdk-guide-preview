@@ -83,17 +83,17 @@ config = JobSubmissionConfig(
 | --- | --- | --- |
 | `backend_class_id` | `str`（必填） | 目标设备的 `short_code`（如 `"origin:WK_C180_2"` 或 `"origin:full_amplitude"`）。 |
 | `name` | `str`（必填） | 本次任务的显示名称，不能为空字符串，便于在网页任务列表中检索。 |
-| `shots` | `int`（默认 `None`） | 采样测量次数，须为正整数（顶层与 `configuration_data["shots"]` 至少填一处；两处都填时数值必须一致）。 |
-| `organization_id` | `str`（默认 `None`） | 任务归属的组织 ID；单组织账号留空自动解析，多组织账号必填。 |
-| `input_format` | `str`（默认 `None`） | 线路语法格式：`"openqasm2"` 或 `"openqasm3"`；省略时平台按代码首行声明自动识别，建议显式填写。 |
-| `configuration_data` | `dict`（默认 `None`） | 传给目标设备的编译与运行选项字典；准备阶段会对照该设备的 `configuration_schema` 本地校验。 |
+| `shots` | `int` 或 `None`（默认 `None`） | 采样测量次数，须为正整数（顶层与 `configuration_data["shots"]` 至少填一处；两处都填时数值必须一致）。 |
+| `organization_id` | `str` 或 `None`（默认 `None`） | 任务归属的组织 ID；单组织账号留空自动解析，多组织账号必填。 |
+| `input_format` | `str` 或 `None`（默认 `None`） | 线路语法格式：`"openqasm2"` 或 `"openqasm3"`；省略时平台按代码首行声明自动识别，建议显式填写。 |
+| `configuration_data` | `Mapping` 或 `None`（通常传 `dict`，默认 `None`） | 传给目标设备的编译与运行选项字典；准备阶段会对照该设备的 `configuration_schema` 本地校验。 |
 | `auto_approve_quote` | `bool`（默认 `True`） | 仅控制快捷方法 `submit_job` 是否自动批准报价；对分步 `prepare_submission` 无影响。 |
 | `job_timeout_seconds` | `float`（默认 `86400.0`） | 调用 `prepared.confirm(wait=True)` 或 `submit_job` 时等待任务完成的总超时秒数上限。 |
 | `verbose` | `bool`（默认 `False`） | 设为 `True` 时，报价准备完成会在终端打印一行 `job_prepared` JSON 事件摘要。 |
 | `execution_plan` / `queue_priority` | `"public"` / `"stand"` | 当前平台执行方案与队列优先级通道，保持默认即可。 |
 | `job_subcategory_id` | `str`（默认 `"oth:oth"`） | 任务分类标签。 |
 | `submitted_with` | `str`（默认 `"sdk"`） | 提交来源标识。 |
-| `provider` | `str`（默认 `None`） | 可选厂商前缀；`backend_class_id` 已写完整 `short_code`（含 `:`）时无需填写。 |
+| `provider` | `str` 或 `None`（默认 `None`） | 可选厂商前缀；`backend_class_id` 已写完整 `short_code`（含 `:`）时无需填写。 |
 
 ### 2.2 传入 OpenQASM 程序的两种方式（`file_content` 与 `file_path`）
 
@@ -159,8 +159,7 @@ print("quote:", prepared.quote.to_dict())
 submission = prepared.confirm(wait=False)
 
 receipt = scheduler.get_submission(submission_id)
-print("submission_status:", receipt.submission_status)
-print("task_id:", receipt.task_id, "| job_id:", receipt.job_id)
+print("submission_status:", receipt.submission_status, "| job_id:", receipt.job_id)
 
 job = scheduler.wait_for_submission(submission_id, timeout_seconds=300)
 print("completed job.id:", job.id, "| status:", job.status)
@@ -176,11 +175,10 @@ print("primary_value:", result.primary_value)
 | --- | --- | --- |
 | `submission_id`（即 `prepared.preparation.id`） | `prepare_submission` 完成后立即生成 | 全程可用：调 `scheduler.get_submission(submission_id)` 查派发状态，或调 `wait_for_submission(submission_id)` 等待完成。 |
 | `receipt.submission_status` | 随时可通过 `get_submission` 查看 | 反映平台派发进度：`"not_started"`（未确认或确认前拦截）→ `"queued"` / `"submitting"`（平台队列待发）→ `"submitted"`（设备已受理）。 |
-| `receipt.task_id` | 确认受理后（新版本后端返回） | 平台任务公开标识；即使还在 `"queued"` 排队、`job_id` 仍为 `None`，也可凭它在平台定位该次提交。 |
 | `receipt.job_id` / `job.id` | `submission_status` 变为 `"submitted"` 后 | 计算任务记录编号：可用于 `scheduler.get_job(job.id)`、`download_job_result(job)`，并与平台网页「任务列表」中的记录一一对应。 |
 
-- **重复确认保护**：对同一个 `prepared` 对象再次调用 `prepared.confirm(...)` 不会重复上传或二次扣费，而是只读查回原提交回执（回执中 `receipt.reused` 为 `True`）。
-- 若所选设备为真机或含噪模拟器，需要整数计数时调用 `result.get_counts()`；全振幅默认概率与部分/单振幅读取方式见 [Core 设备配置](capabilities-core.html) 与 [结果与常见问题](results.html)。
+- **重复确认保护**：对同一个 `prepared` 对象以相同确认参数再次调用 `prepared.confirm(...)` 时，SDK 会查询原提交记录，不会重新上传或重复发起扣费提交（`receipt.reused` 由服务端对应路径决定，不要用该布尔值作为是否重复计费的判断依据）。
+- 请按 `result.result_kind` 选择读取方式：量子真机等返回 `ResultKind.COUNTS` 的任务可调用 `result.get_counts()` 读取整数计数；`origin:full_amplitude`（全振幅与含噪模拟）返回 `ResultKind.PROBABILITIES`，请读取 `result.primary_value`（部分/单振幅模拟读取方式见 [Core 设备配置](capabilities-core.html)）。
 
 ### 3.3 自动批准快捷入口（`submit_job`）与审批拦截
 

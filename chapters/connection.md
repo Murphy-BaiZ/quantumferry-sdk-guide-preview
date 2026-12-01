@@ -85,15 +85,15 @@ for item in page.backend_classes:
 | `QUANTUM_SOURCE_SDK_KEY` | **会自动读取**（优先级最高） | 密钥 `.json` 文件路径；配置后优先于下方单独的 ID / Secret 变量。 |
 | `QUANTUM_SOURCE_CLIENT_ID` / `QUANTUM_SOURCE_CLIENT_SECRET` | **会自动读取** | 不想存放 `.json` 文件时，也可成对配置这两项字符串作为登录凭据。 |
 | `QUANTUM_SOURCE_CONFIG_DIR` | **会自动读取** | 第 3.1 节“系统密码箱”方式存放本地账号元数据的目录（默认在 `~/.quantum_source`）。 |
-| `QUANTUM_SOURCE_BACKEND` / `QUANTUM_SOURCE_ORGANIZATION_ID` | **不会自动读取** | 仅上述教程章节的示例代码通过 `os.environ[...]` 读取后传给配置对象；你也可以按第 2 步同样方法把常用设备名和组织号写入环境变量方便跑示例，但单靠设置它们不会让 SDK 自动选机器。 |
+| `QUANTUM_SOURCE_BACKEND` / `QUANTUM_SOURCE_ORGANIZATION_ID` | **不会自动读取** | 仅上述教程章节的示例代码通过 `os.getenv(...)` 读取（未设置时提示输入或按单组织规则自动处理）；你也可以按第 2 步同样方法把常用设备名和组织号写入环境变量方便跑示例，但单靠设置它们不会让 SDK 自动选机器。 |
 
 ## 3. 其他连接方式（按需选用）
 
 如果你已经按第 2 节配好环境变量并验证通过，**请直接跳到第 4 节**。只有在不想保留本地 `.json` 明文文件，或在公共电脑上临时试跑时，才需要从下面挑一种使用：
 
-### 3.1 存入系统密码箱（保存后可删掉本地 `.json` 文件）
+### 3.1 存入系统密码箱
 
-安装 SDK 时若包含了 `[secure]` 扩展，可以运行一次 `save_account` 把密钥加密存进操作系统的凭据保险箱（Windows 凭据管理器 / macOS 钥匙串），存好后即可安全删除磁盘上的 `.json` 文件：
+安装 SDK 时若包含了 `[secure]` 扩展，可以运行一次 `save_account` 把密钥加密存进操作系统的凭据保险箱（Windows 凭据管理器 / macOS 钥匙串）。请将下方 `./quant-source-key.json` 替换为你下载密钥文件的实际路径（若之前配过 `QUANTUM_SOURCE_SDK_KEY`，也可直接复用该路径）：
 
 ```python
 from quantum_source_sdk import load_credentials_from_file
@@ -108,7 +108,7 @@ save_account(
 )
 ```
 
-保存过一次后，之后在任何新脚本中用两行即可加载连接：
+保存过一次后，之后在任何新脚本中通过 `load_account` 显式传入 `base_url` 和 `creds` 加载连接：
 
 ```python
 from quantum_source_sdk import SchedulerClient
@@ -118,6 +118,8 @@ from quantum_source_sdk.accounts import load_account
 account = load_account(name="default")
 scheduler = SchedulerClient(base_url=account.base_url, creds=account.creds)
 ```
+
+- **关于删除本地 `.json` 文件的前提**：只有当你后续统一采用上方 `load_account` + `SchedulerClient(base_url=..., creds=...)` 写法（并清理掉指向原文件的 `QUANTUM_SOURCE_SDK_KEY` 环境变量）时，才可以删除磁盘上的 `.json` 文件；若后续仍希望使用无参 `SchedulerClient()`，请保留环境变量指向的 `.json` 文件。
 
 ### 3.2 单次隐藏输入（适合在公共电脑或单个 Notebook 临时试跑）
 

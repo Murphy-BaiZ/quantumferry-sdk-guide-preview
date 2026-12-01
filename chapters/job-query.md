@@ -38,7 +38,7 @@ organization_id = (
 | 你手头有什么信息 | 该调哪个方法 | 能拿到什么 | 对应小节 |
 | --- | --- | --- | --- |
 | **提交 / 准备号**（`submission_id`，形如 `prep_...`） | `scheduler.get_submission(submission_id)`<br>或 `scheduler.wait_for_submission(submission_id)` | 查看平台排队与派发进度（`SubmissionReceipt`），或一路等到设备算完返回 `JobRead` | [第 2 节](#2-只有提交号submission_id查派发进度与等待完成) |
-| **任务号**（`job_id` 或已关联的公开 `task_id`） | `scheduler.get_job(job_id)`<br>或 `scheduler.wait_for_job(job_id)` | 查看设备上的计算状态（`JobRead`），与平台网页「任务列表」记录一一对应 | [第 3 节](#3-已有任务号job_id查计算状态与轮询进度) |
+| **任务号**（`job_id`） | `scheduler.get_job(job_id)`<br>或 `scheduler.wait_for_job(job_id)` | 查看设备上的计算状态（`JobRead`），与平台网页「任务列表」记录一一对应 | [第 3 节](#3-已有任务号job_id查计算状态与轮询进度) |
 | **忘了编号，只知道所属组织或状态** | `scheduler.list_jobs(organization_id=...)`<br>或 `scheduler.list_submissions()` | 分页列出组织名下的历史计算任务，或列出自己仍在平台队列中的提交记录 | [第 4 节](#4-分页浏览组织任务列表与个人提交队列) |
 
 ---
@@ -52,7 +52,6 @@ submission_id = input("Existing submission_id (prep_...): ").strip()
 receipt = scheduler.get_submission(submission_id)
 
 print("submission_status:", receipt.submission_status)
-print("task_id:", receipt.task_id)
 print("job_id:", receipt.job_id)
 ```
 
@@ -61,7 +60,7 @@ print("job_id:", receipt.job_id)
 | `receipt.submission_status` 取值 | 代表当前处于什么阶段 | `receipt.job_id` 是否有值 |
 | --- | --- | --- |
 | `"not_started"` | 仅生成了报价，尚未确认提交（或确认在本地校验阶段被拦截，未入队）。 | `None` |
-| `"queued"` | 平台已受理确认，正在平台队列中等待派发器发往量子设备（此时可取消）。 | `None`（新版后端在受理后即提供公开 `receipt.task_id`） |
+| `"queued"` | 平台已受理确认，正在平台队列中等待派发器发往量子设备（此时可取消）。 | `None`（继续用 `submission_id` 跟踪派发进度） |
 | `"submitting"` | 平台正在向目标设备发送该任务。 | `None` |
 | `"submitted"` | 目标设备已正式受理，生成了计算任务记录。 | **已有任务号字符串**，可接着查计算状态 |
 | `"failed"` / `"cancelled"` | 本次平台派发流程失败或已在排队期取消（预留额度会自动释放）。 | `None` |
@@ -212,28 +211,36 @@ from quantum_source_sdk import JobNotCancelableError
 
 ---
 
-## 6. 任务完成后下载结果
+## 6. 按任务状态处理终态并下载结果
 
-确认 `job.status.casefold() == "completed"` 后，按你的任务类型调用对应的下载方法（不要把修正分布读取硬写进未开启修正的任务代码里）：
+拿到 `job`（`JobRead`）后，按 `Completed`、`Failed` / `Cancelled` 以及仍在排队或运行三类状态分支处理（不要把修正分布读取硬写进未开启修正的任务代码里）：
 
 ```python
-if job.status.casefold() == "completed":
-    # 1) For partial_amplitude / single_amplitude simulators, read raw output dict directly:
+state = job.status.strip().casefold()
+
+if state == "completed":
     output = scheduler.download_job_output(job)
     print("Output result_kind:", output.get("result_kind"))
 
-    # 2) For QPU counts and full_amplitude probabilities, use UnifiedResult:
-    if output.get("result_kind") != "amplitudes":
+    if output.get("result_kind") == "amplitudes":
+        # Partial / single-amplitude simulator complex amplitudes
+        print("Amplitudes:", output.get("result"))
+    else:
+        # QPU integer counts or full_amplitude probabilities
         result = scheduler.download_job_result(job)
         if result.result_kind.value == "counts":
             print("Integer counts:", result.get_counts())
         else:
             print("Primary value:", result.primary_value)
+elif state in {"failed", "cancelled", "canceled"}:
+    print("Terminal status:", job.status)
+    if job.message:
+        print("Message:", job.message)
 else:
-    print("Task is not completed yet; current status:", job.status)
+    print("Task is still queued or running; check again later. Current status:", job.status)
 ```
 
-- **读取本源误差修正分布**：仅当该本源真机任务提交时设置了 `amend_flag=1` 或 `3`，再单独对 `result` 调用 `result.get_corrected_distribution()`（保留可能出现的负权重与总和微小偏差；`amend_flag=0` 时调用会抛 `ResultChannelUnavailableError`）。
+- **读取本源误差修正分布**：仅当目标本源真机声明支持、提交时请求了 `amend_flag=1` 或 `3` 且原响应实际返回了修正分布通道时，再单独对 `result` 调用 `result.get_corrected_distribution()`（保留可能出现的负权重与总和微小偏差；`amend_flag=0` 或缺少该通道时调用会抛 `ResultChannelUnavailableError`）。
 - **设备校准信息说明**：单任务对象上的 `job.calibration_data_url` 在当前配套平台后端为 `None`（调用 `scheduler.download_job_calibration(job)` 会返回 `HTTP 501 calibration_download_not_supported`）；需要查看设备门误差、退相干时间与拓扑时，请按 [Core 设备配置](capabilities-core.html) 调用 `get_capabilities(backend_id, scheduler=scheduler)`。
 
 全部查询完成后关闭连接：
