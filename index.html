@@ -1771,7 +1771,7 @@ let manifestCache = null;
 
 async function loadList() {
   if (!manifestCache) {
-    const res = await fetch("./chapters.json?v=15-2");
+    const res = await fetch("./chapters.json?v=15-3");
     manifestCache = await res.json();
   }
   fileListCache = manifestCache.files || [];
@@ -1786,7 +1786,7 @@ async function openFile(rawName) {
   await loadList();
   const mapped = legacyMap[rawName] || rawName;
   const target = fileListCache.includes(mapped) ? mapped : "index.md";
-  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=15-2");
+  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=15-3");
   const content = await res.text();
   if(!roomForNav.matches) showContents(false);
   currentFile = target;

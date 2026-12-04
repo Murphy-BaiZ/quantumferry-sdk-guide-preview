@@ -72,10 +72,14 @@ print("submission_ids:", prepared.submission_ids)
 print("quote:", prepared.quote.to_dict())
 ```
 
-保存 `submission_ids`，核对设备、钱包和报价金额后，单独运行下方代码确认提交。
+保存 `submission_ids`，核对设备、钱包和金额。核对报价后输入 `yes` 才会提交，直接回车或输入其他内容会跳过这次提交。
 
 ```python
-job = prepared.confirm()
+job = None
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    job = prepared.confirm()
+else:
+    print("未提交。")
 ```
 
 ### 2.2 读取测量次数 {#counts}
@@ -83,9 +87,10 @@ job = prepared.confirm()
 `job.result(timeout=300)` 最多在本地等待 300 秒。使用 `qml.counts` 时，返回字典的键是按 `qml.counts(wires=...)` 中的比特顺序排列的比特串，值是该比特串出现的次数。
 
 ```python
-counts = job.result(timeout=300)
-print("Counts:", counts)
-print("Total shots:", sum(counts.values()))
+if job is not None:
+    counts = job.result(timeout=300)
+    print("Counts:", counts)
+    print("Total shots:", sum(counts.values()))
 ```
 
 各项计数之和应等于 `shots`。需要概率、样本或期望值时，按[第 12 章的测量表](pennylane-measurements.html#measurements)更换 `return`，并用对应的变量接收结果。

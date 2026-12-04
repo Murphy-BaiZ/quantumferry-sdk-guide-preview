@@ -12,7 +12,7 @@
 
 ```python
 from qiskit import QuantumCircuit
-from quantum_source_qiskit import QuantumSourceService
+from quantum_source_qiskit import PreparedSubmissionReceipt, QuantumSourceService
 
 service = QuantumSourceService(currency="OPEN")
 backend = service.return_backend("<hardware_short_code>")
@@ -83,11 +83,16 @@ prepared = backend.prepare(
 print("提交编号", [item.preparation.id for item in prepared.submissions])
 print("Quote:", prepared.quote.to_dict())
 
-# 确认执行并同时读取原始计数与读数修正分布时取消注释：
-# job = prepared.confirm()
-# print("Raw counts:", job.result(timeout=300).get_counts())
-# payload = job.provider_outputs(timeout=300)[0]
-# print("Corrected distribution:", UnifiedResult.from_payload(payload).get_corrected_distribution())
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    job = prepared.confirm()
+    if isinstance(job, PreparedSubmissionReceipt):
+        print("仅收到提交回执，请用 prepared.recover() 查询原提交。")
+    else:
+        print("Raw counts:", job.result(timeout=300).get_counts())
+        payload = job.provider_outputs(timeout=300)[0]
+        print("Corrected distribution:", UnifiedResult.from_payload(payload).get_corrected_distribution())
+else:
+    print("未提交。")
 ```
 
 ## 3. 真机的四项配置 {#hardware-options}

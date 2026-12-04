@@ -3,12 +3,14 @@
 - **Sampler**：输入带测量的线路，统计每种比特串出现的次数（`counts`）。
 - **Estimator**：输入不含测量的态制备线路与观测量，计算期望值（`evs`）和标准误差（`stds`）。
 
+Sampler 和 Estimator 各有一份报价，需要分别输入 `yes`。如果返回 `PreparedSubmissionReceipt`，先查询原提交。拿到任务对象后才能调用 `.result()`。详见[第 08 章](qiskit.html#recover)。
+
 先填入[在线真机短码](qiskit.html#devices)运行下方共用代码，定义一条标准的无测量 2 比特 Bell 态线路 `circuit`（换用自己的线路时直接替换最后三行即可）：
 
 ```python
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import SparsePauliOp
-from quantum_source_qiskit import QuantumSourceService
+from quantum_source_qiskit import PreparedSubmissionReceipt, QuantumSourceService
 
 service = QuantumSourceService(currency="OPEN")
 backend = service.return_backend("<hardware_short_code>")
@@ -32,13 +34,19 @@ print("submission_ids:", [item.preparation.id for item in prepared_sampler.submi
 print("quote:", prepared_sampler.quote.to_dict())
 ```
 
-**确认执行并读取计数。** 保存提交编号并核对报价后，单独运行下方代码：
+**确认执行并读取计数。** 保存提交编号，核对本次报价后输入 `yes`，直接回车跳过。
 
 ```python
-sampler_job = prepared_sampler.confirm()
-sampler_result = sampler_job.result(timeout=300)
-counts = sampler_result[0].data.meas.get_counts()
-print("Counts:", counts)
+if input("接受 Sampler 报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    sampler_job = prepared_sampler.confirm()
+    if isinstance(sampler_job, PreparedSubmissionReceipt):
+        print("仅收到提交回执，请用 prepared_sampler.recover() 查询原提交。")
+    else:
+        sampler_result = sampler_job.result(timeout=300)
+        counts = sampler_result[0].data.meas.get_counts()
+        print("Counts:", counts)
+else:
+    print("未提交。")
 ```
 
 - `meas` 是 `measure_all()` 默认创建的经典寄存器名；若你的线路使用自定义寄存器（如 `ClassicalRegister(2, "c")`），改为 `.data.c.get_counts()`。
@@ -57,14 +65,20 @@ print("submission_ids:", [item.preparation.id for item in prepared_est.submissio
 print("quote:", prepared_est.quote.to_dict())
 ```
 
-**确认执行并读取期望值。** 保存提交编号并核对报价后，单独运行下方代码：
+**确认执行并读取期望值。** 保存提交编号，核对本次报价后输入 `yes`，直接回车跳过。
 
 ```python
-est_job = prepared_est.confirm()
-est_result = est_job.result(timeout=300)
-data = est_result[0].data
-print("Expectation values:", data.evs)
-print("Standard errors:", data.stds)
+if input("接受 Estimator 报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    est_job = prepared_est.confirm()
+    if isinstance(est_job, PreparedSubmissionReceipt):
+        print("仅收到提交回执，请用 prepared_est.recover() 查询原提交。")
+    else:
+        est_result = est_job.result(timeout=300)
+        data = est_result[0].data
+        print("Expectation values:", data.evs)
+        print("Standard errors:", data.stds)
+else:
+    print("未提交。")
 ```
 
 - 一次传入多个观测量时，`data.evs` 和 `data.stds` 按观测量的输入顺序排列。

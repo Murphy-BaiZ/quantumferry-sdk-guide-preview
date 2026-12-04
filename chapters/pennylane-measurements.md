@@ -42,13 +42,16 @@ print("submission_ids:", stats.submission_ids)
 print("quote:", stats.quote.to_dict())
 ```
 
-**确认执行并读取结果。** 保存提交编号并核对报价后，单独运行下方代码。只想批量运行不同参数时，可直接跳到[第 3 节](#sweep)。
+**确认执行并读取结果。** 保存提交编号。核对报价后输入 `yes` 才会提交，直接回车或输入其他内容会跳过这次提交。只想批量运行不同参数时，可直接跳到[第 3 节](#sweep)。
 
 ```python
-stats_job = stats.confirm()
-counts, probs = stats_job.result(timeout=300)
-print("Counts:", counts)
-print("Probabilities:", probs)
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    stats_job = stats.confirm()
+    counts, probs = stats_job.result(timeout=300)
+    print("Counts:", counts)
+    print("Probabilities:", probs)
+else:
+    print("未提交。")
 ```
 
 ## 3. 批量运行多组参数 {#sweep}
@@ -66,13 +69,16 @@ print("quote:", scan.quote.to_dict())
 
 每组参数都沿用 `circuit` 的 `return`。若测量基不同，一组参数可能拆成多个任务。确认前查看 `task_count` 和 `total_shots`，核对任务数与总采样次数。
 
-**确认整批任务并读取结果。** 保存提交编号并接受报价后，单独运行下方代码。
+**确认整批任务并读取结果。** 保存提交编号，核对整批报价。输入 `yes` 确认整批，直接回车跳过。
 
 ```python
-scan_job = scan.confirm()
-results = scan_job.result(timeout=300)
-for args, result in zip(param_sets, results):
-    print(args, result)
+if input("接受整批参数扫描报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    scan_job = scan.confirm()
+    results = scan_job.result(timeout=300)
+    for args, result in zip(param_sets, results):
+        print(args, result)
+else:
+    print("未提交。")
 ```
 
 `results[i]` 对应 `param_sets[i]`。如果 QNode 返回多个测量项，先按参数组取出 `results[i]`，再按 `return` 顺序解包。
@@ -104,11 +110,14 @@ print("quote:", prob_task.quote.to_dict())
 
 设置 `shots=None` 并只保留一个 `qml.probs`，插件直接读取云端返回的概率。`provider_probability_shots` 指定云端执行和计费使用的采样次数。
 
-**确认执行并读取概率。** 保存提交编号并核对报价后，单独运行下方代码。
+**确认执行并读取概率。** 保存提交编号。核对报价后输入 `yes` 才会提交，直接回车或输入其他内容会跳过这次提交。
 
 ```python
-prob_job = prob_task.confirm()
-print("Probabilities:", prob_job.result(timeout=300))
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    prob_job = prob_task.confirm()
+    print("Probabilities:", prob_job.result(timeout=300))
+else:
+    print("未提交。")
 ```
 
 ## 下一步

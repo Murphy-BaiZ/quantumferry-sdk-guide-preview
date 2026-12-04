@@ -18,7 +18,7 @@
 
 ```python
 from qiskit import QuantumCircuit
-from quantum_source_qiskit import QuantumSourceService
+from quantum_source_qiskit import PreparedSubmissionReceipt, QuantumSourceService
 
 # 自动读取环境变量；需用 FULL 钱包时改为 currency="FULL"
 service = QuantumSourceService(currency="OPEN")
@@ -57,19 +57,28 @@ print("submission_ids:", [item.preparation.id for item in prepared.submissions])
 print("quote:", prepared.quote.to_dict())
 ```
 
-保存打印出的 `submission_ids`，核对目标真机、钱包和报价金额无误后，单独运行下方代码确认提交：
+保存打印出的 `submission_ids`，检查目标真机、钱包和金额。核对报价后输入 `yes` 才会提交，直接回车或输入其他内容会跳过这次提交。
 
 ```python
-job = prepared.confirm()
+job = None
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    job = prepared.confirm()
+else:
+    print("未提交。")
 ```
 
 ### 3.2 读取测量次数
 
-`job.result(timeout=300)` 最多在本地等待 300 秒；任务完成后调用 `get_counts()` 查看各比特串出现的整数次数：
+批量提交时，逐条检查线路状态。如果每条线路都已建单或处于 `queued`、`submitting` 状态，SDK 就会返回任务对象，可以调用 `.result()` 等待，无需先拿到本源任务号。结果要等计算完成后才能读到。若返回 `PreparedSubmissionReceipt`，请用 `prepared.recover()` 查询原提交。
+
+`timeout=300` 表示在本地最多等待 300 秒。任务完成后用 `get_counts()` 读取计数。
 
 ```python
-result = job.result(timeout=300)
-print("Counts:", result.get_counts())
+if isinstance(job, PreparedSubmissionReceipt):
+    print("仅收到提交回执，请用 prepared.recover() 查询原提交。")
+elif job is not None:
+    result = job.result(timeout=300)
+    print("Counts:", result.get_counts())
 ```
 
 在 `origin:WK_C180` 真机（`shots=128`）上的典型输出形如：`Counts: {'00': 64, '01': 5, '10': 3, '11': 56}`。

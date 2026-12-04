@@ -77,8 +77,10 @@ prepared_phys = backend.prepare(
 print("submission_ids:", [item.preparation.id for item in prepared_phys.submissions])
 print("Physical quote:", prepared_phys.quote.to_dict())
 
-# 确认执行时取消下行注释：
-# job = prepared_phys.confirm()
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    job = prepared_phys.confirm()
+else:
+    print("未提交。")
 ```
 
 ## 3. 用 Qiskit 构造线路，在云模拟器上计算概率 {#cloud-sim}
@@ -108,12 +110,14 @@ print("submission_id:", sim_prepared.preparation.id)
 print("quote:", sim_prepared.quote.to_dict())
 ```
 
-核对报价后单独确认。理想情况下，`00` 和 `11` 的概率各为 0.5。若要加入噪声或查询振幅，请按[模拟器配置](devices.html#sim-config)调整任务类型和测量指令。
+核对模拟器报价后输入 `yes`，直接回车跳过。理想情况下，`00` 和 `11` 的概率各为 0.5。若要加入噪声或查询振幅，请按[模拟器配置](devices.html#sim-config)调整任务类型和测量指令。
 
 ```python
-# 确认执行时取消下面两行的注释。
-# sim_job = sim_prepared.confirm()
-# print(scheduler.download_job_result(sim_job).primary_value)
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    sim_job = sim_prepared.confirm()
+    print(scheduler.download_job_result(sim_job).primary_value)
+else:
+    print("未提交。")
 ```
 
 ## 下一步

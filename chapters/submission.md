@@ -75,23 +75,21 @@ print("提交编号", submission_id)
 print(prepared.quote.to_dict())
 ```
 
-核对设备、采样次数、钱包和金额。**接受这份报价时，才单独运行下一段。** 不接受就停在这里。
+先核对设备、采样次数、钱包和金额。核对报价后输入 `yes` 才会提交，直接回车或输入其他内容会跳过这次提交。
 
 ```python
-job = prepared.confirm()
-print(job.id, job.status)
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    job = prepared.confirm()
+    print(job.id, job.status)
+else:
+    print("未提交。")
 ```
 
-默认会等待任务完成。需要异步提交时，将上面的 `prepared.confirm()` 换成 `prepared.confirm(wait=False)`，不用立即读取 `job.id`。确认后请[凭原编号查询](results.html#resume)，不要再次确认。
+默认会等待任务完成。需要异步提交时，将上面的 `prepared.confirm()` 换成 `prepared.confirm(wait=False)` 并跳过紧接着的任务编号输出。确认后请[凭原编号查询](results.html#resume)，不要再次确认。
 
 ## 4. 自动接受报价
 
-`submit_job` 默认自动接受报价并执行，可能产生费用。它是上面手动流程的替代方式，**同一任务不要再运行一次**。以下示例使用第 1 节的 `config` 和本地文件。
-
-```python
-# 仅在确定允许自动接受报价后取消注释
-# job = scheduler.submit_job(config, file_path="bell.qasm")
-```
+`scheduler.submit_job(...)` 默认自动接受报价，适用于已获授权的自动化程序。交互示例统一使用上面的先报价、再输入 `yes` 的流程。同一个任务不要再用自动接口提交一次。
 
 ## 5. 一次提交多条线路
 
@@ -111,8 +109,10 @@ print(batch.quote.to_dict())
 ```
 
 ```python
-# 核对整批金额后取消注释，提交整批任务
-# jobs = batch.confirm()
+if input("接受整批报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    jobs = batch.confirm()
+else:
+    print("未提交。")
 ```
 
 ## 下一步

@@ -59,25 +59,30 @@ print("quote:", prepared.quote.to_dict())
 
 ## 3. 确认提交 {#confirm}
 
-核对报价无误后，单独运行下方代码确认执行（默认会自动等待排队与计算完成并返回 `job`）：
+核对报价后输入 `yes` 才会提交，直接回车或输入其他内容会跳过这次提交。 提交后默认等待任务完成。
 
 ```python
-job = prepared.confirm()
-print("Completed job_id:", job.id, "| status:", job.status)
+job = None
+if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    job = prepared.confirm()
+    print("Completed job_id:", job.id, "| status:", job.status)
+else:
+    print("未提交。")
 ```
 
 ## 4. 下载并读取结果
 
-按设备返回的数据通道类型读取结果：
+已提交并取得 `job` 时，按设备返回的数据类型读取结果。
 
 ```python
-result = scheduler.download_job_result(job)
-print("result_kind:", result.result_kind)
+if job is not None:
+    result = scheduler.download_job_result(job)
+    print("result_kind:", result.result_kind)
 
-if result.result_kind == ResultKind.COUNTS:
-    print("Counts:", result.get_counts())
-else:
-    print("Probabilities / Primary value:", result.primary_value)
+    if result.result_kind == ResultKind.COUNTS:
+        print("Counts:", result.get_counts())
+    else:
+        print("Probabilities / Primary value:", result.primary_value)
 ```
 
 真机返回测量次数，例如 `{'00': 65, '11': 63}`，各项之和为 128。理想全振幅模拟返回概率，`00` 与 `11` 各占 0.5。
