@@ -12,6 +12,8 @@
 
 ## 2. 连接服务并选择真机 {#devices}
 
+本页默认使用环境变量。使用其他认证方式时，先按[第 02 章第 4.4 节](setup.html#reuse-connection)复用已有连接。
+
 先通过 `service.backends(online=True)` 列出当前在线的量子真机，选定目标真机的 `short_code`（若希望先在云端模拟器上验证 Qiskit 线路的理想概率，见 [10 映射与编译 · 在云模拟器上计算概率](qiskit-config.html#cloud-sim)）：
 
 ```python

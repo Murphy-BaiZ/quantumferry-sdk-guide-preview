@@ -502,6 +502,24 @@
 <script>
 let currentFile = "index.md";
 let dirty = false;
+
+// 记录章节和页内锚点在历史中的位置。取消跨章跳转时回到原条目，保留前进记录。
+let studioPosition = history.state?.studioPosition ?? 0;
+let studioURL = location.href;
+history.replaceState({...history.state, studioPosition}, "", studioURL);
+function pushStudioEntry(url) {
+  history.pushState({studioPosition: studioPosition + 1}, "", url);
+  studioPosition++;
+  studioURL = location.href;
+}
+function allowChapterChange() {
+  return !dirty || confirm("修改后的正文尚未下载。批注会在本浏览器暂存，正文不会。确定放弃正文修改并切换章节吗？");
+}
+window.addEventListener("beforeunload", event => {
+  if (!dirty) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 let knownFiles = new Set();
 let allComments = [];
 let filterScope = "current"; // "current" | "all"
@@ -1163,8 +1181,8 @@ function scrollEditorToLine(lineNo) {
 
 async function jumpToCommentTarget(c) {
   if (c.file && c.file !== currentFile && knownFiles.has(c.file)) {
-    if (dirty && !confirm("当前文件有未保存修改，确定切换章节定位批注吗？")) return;
-    history.pushState(null, "", location.pathname + "?file=" + encodeURIComponent(c.file));
+    if (!allowChapterChange()) return;
+    pushStudioEntry(location.pathname + "?file=" + encodeURIComponent(c.file));
     await openFile(c.file);
   }
   if(phoneRail.matches) showNotes(false);
@@ -1521,8 +1539,9 @@ function renderTabsBadgeOnly() {
       }
 
       btn.onclick = async () => {
-        if (dirty && !confirm("当前文件有未保存修改，确定切换吗？")) return;
-        history.pushState(null, "", location.pathname + "?file=" + encodeURIComponent(f));
+        if (f === currentFile && dirty) return;
+        if (!allowChapterChange()) return;
+        pushStudioEntry(location.pathname + "?file=" + encodeURIComponent(f));
         await openFile(f);
       };
       section.appendChild(btn);
@@ -1659,7 +1678,7 @@ outlineList.addEventListener("click", e => {
   const link = e.target.closest("a");
   if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault();
-  if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+  if (location.hash !== link.hash) pushStudioEntry(link.hash);
   jumpToSection(link.hash, true);
 });
 previewPane.addEventListener("scroll", scheduleOutline, {passive:true});
@@ -1752,7 +1771,7 @@ let manifestCache = null;
 
 async function loadList() {
   if (!manifestCache) {
-    const res = await fetch("./chapters.json?v=15-1");
+    const res = await fetch("./chapters.json?v=15-2");
     manifestCache = await res.json();
   }
   fileListCache = manifestCache.files || [];
@@ -1767,7 +1786,7 @@ async function openFile(rawName) {
   await loadList();
   const mapped = legacyMap[rawName] || rawName;
   const target = fileListCache.includes(mapped) ? mapped : "index.md";
-  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=15-1");
+  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=15-2");
   const content = await res.text();
   if(!roomForNav.matches) showContents(false);
   currentFile = target;
@@ -1816,24 +1835,53 @@ document.getElementById("preview").addEventListener("click", async e => {
     document.getElementById("pkg-dialog").showModal();
     return;
   }
+  const anchor = e.target.closest('a[href^="#"]');
+  if (anchor && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !e.button) {
+    e.preventDefault();
+    if (location.hash !== anchor.hash) pushStudioEntry(anchor.hash);
+    jumpToSection(anchor.hash);
+    return;
+  }
   const link = e.target.closest("a[data-chapter-md]");
   if (!link) return;
   const mdName = link.getAttribute("data-chapter-md");
   const hash = link.getAttribute("data-hash") || "";
   if (knownFiles.has(mdName)) {
     e.preventDefault();
-    if (dirty && !confirm("当前文件有未保存修改，确定切换吗？")) return;
-    history.pushState(null, "", location.pathname + "?file=" + encodeURIComponent(mdName) + hash);
+    if ((legacyMap[mdName] || mdName) === currentFile) {
+      if (location.hash !== hash) pushStudioEntry(location.pathname + location.search + hash);
+      if (hash) jumpToSection(hash);
+      else previewPane.scrollTop = 0;
+      return;
+    }
+    if (!allowChapterChange()) return;
+    pushStudioEntry(location.pathname + "?file=" + encodeURIComponent(mdName) + hash);
     await openFile(mdName);
     if (hash) jumpToSection(hash);
   }
 });
 
-window.addEventListener("popstate", async () => {
-  const targetFile = new URLSearchParams(window.location.search).get("file") || "index.md";
-  if (targetFile !== currentFile) {
-    await openFile(targetFile);
+window.addEventListener("popstate", async event => {
+  const file = new URLSearchParams(location.search).get("file") || "index.md";
+  const targetFile = legacyMap[file] || file;
+  const position = event.state?.studioPosition;
+  if (targetFile !== currentFile && !allowChapterChange()) {
+    if (Number.isInteger(position) && position !== studioPosition) {
+      history.go(studioPosition - position);
+    } else {
+      history.pushState({studioPosition}, "", studioURL);
+    }
+    return;
   }
+  if (Number.isInteger(position)) {
+    studioPosition = position;
+  } else {
+    // 浏览器直接打开的同页锚点没有自定义状态。
+    studioPosition++;
+    history.replaceState({...history.state, studioPosition}, "", location.href);
+  }
+  studioURL = location.href;
+  if (targetFile !== currentFile) await openFile(targetFile);
   if (location.hash) jumpToSection(location.hash);
   else previewPane.scrollTop = 0;
 });

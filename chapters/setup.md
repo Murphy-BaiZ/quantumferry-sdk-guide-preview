@@ -47,7 +47,7 @@ python -m pip install "./quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3
 
 ## 2. 获取密钥并配置环境变量
 
-1. 登录平台网页端，进入左侧 **SDK Keys** 页面点击 **创建 SDK Key**，下载密钥 `.json` 文件（每个账号最多保留 2 把有效密钥），建议存放在用户主目录的固定文件夹（如 `~/.quantum_source/quant-source-key.json`）。
+1. 登录平台网页端，进入左侧 **SDK Keys** 页面点击 **创建 SDK Key**，下载密钥文件 `quant-source-<client_id>.json`（每个账号最多保留 2 把有效密钥）。将文件存到用户主目录下的 `.quantum_source` 文件夹。下文示例将它重命名为 `quant-source-key.json`，保留原名时请把路径中的文件名换成实际下载的文件名。
 2. 将平台 API 地址 `QUANTUM_SOURCE_API_URL` 与密钥文件路径 `QUANTUM_SOURCE_SDK_KEY` 写入当前用户环境变量：
 
 **Windows（PowerShell 运行一次）**：
@@ -89,7 +89,7 @@ for item in scheduler.management.list_backend_classes(limit=20).backend_classes:
 
 ## 4. 不方便设置环境变量时怎么连接 {#other-auth}
 
-已配置环境变量的用户可以跳过本节。以下方式任选一种。后续示例中直接沿用已创建的 `scheduler`。请勿把密钥内容写入代码或分享的 Notebook。
+已配置环境变量的用户可以跳过本节。以下方式任选一种。后续示例中直接沿用已创建的 `scheduler`。第 4.1、4.3 节中的 `./quant-source-key.json` 指当前工作目录下的文件，请换成实际保存路径。请勿把密钥内容写入代码或分享的 Notebook。
 
 ### 4.1 在本机长期使用系统密码箱
 
@@ -146,8 +146,29 @@ scheduler = SchedulerClient(
 )
 ```
 
+### 4.4 如何在后续示例中复用已有连接 {#reuse-connection}
+
+后续示例默认使用环境变量。已按上面任一方式创建 `scheduler` 时，在同一 Python 会话中按下表替换连接代码。换了内核或另开脚本时，先在新环境中重新创建 `scheduler`。
+
+| 使用方式 | 需要改哪一行 |
+| --- | --- |
+| Core SDK | 跳过 `scheduler = SchedulerClient(...)`，直接使用已有的 `scheduler`。 |
+| PennyLane | 同样跳过创建客户端的那一行，保留 `qml.device(...)` 中的 `scheduler=scheduler`。 |
+| Qiskit | 将 `service = QuantumSourceService(...)` 替换为下方代码，沿用已有客户端的钱包。 |
+
+```python
+from quantum_source_qiskit import QuantumSourceService
+
+service = QuantumSourceService(
+    base_url=scheduler.base_url,
+    management_client=scheduler.management,
+    scheduler_client=scheduler,
+)
+```
+
 ## 下一步
 
 - 提交第一条 OpenQASM 线路：前往 [03 快速开始](quickstart.html)
 - 提交第一条 Qiskit 线路：前往 [08 使用 Qiskit](qiskit.html)
+- 提交第一条 PennyLane 线路：前往 [11 使用 PennyLane](pennylane.html)
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_setup.ipynb)

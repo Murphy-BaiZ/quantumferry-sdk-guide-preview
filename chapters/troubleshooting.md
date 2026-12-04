@@ -27,7 +27,7 @@ scheduler = SchedulerClient()
 ### 1.2 Qiskit 插件恢复与排队取消写法
 
 - **同一会话已有 `job` 超时**：稍后直接对**同一个 `job`** 再次调用 `job.result(timeout=300)`。
-- **确认时返回了回执 `PreparedSubmissionReceipt`**（多见于平台异步排队或批量部分派发）：调用只读方法 `prepared.recover()` 找回任务句柄，绝不会重复发任务。
+- **确认后只拿到 `PreparedSubmissionReceipt`**：例如一批两条线路，第一条是否受理还不明确，第二条尚未发出。此时回执只记录提交进度，不能调用 `.result()`。用原来的 `prepared.recover()` 只读查询。若仍是回执，保留原编号核对进度。查询不会补发尚未提交的线路。正常排队且已返回任务对象时，可以直接用 `job.result(timeout=300)` 等待。
 - **内核已重启、`job` 变量丢失**：通过 `service.scheduler` 按保存的 `submission_id` 或 `job_id` 拉回结果。
 - **排队期撤回**：任务仍在平台 `"queued"` 阶段时可调 `job.cancel()` 取消并释放额度（已被设备受理则抛出 `JobNotCancelableError`）。
 
@@ -36,15 +36,17 @@ from quantum_source_qiskit import PreparedSubmissionReceipt, QuantumSourceServic
 
 service = QuantumSourceService(currency="OPEN")
 
-# 场景 A：确认返回 PreparedSubmissionReceipt 时只读恢复（会话内）
+# 场景 A：Backend 确认后只有回执，仍在原会话中
 # recovered = prepared.recover()
 # if not isinstance(recovered, PreparedSubmissionReceipt):
 #     print(recovered.result(timeout=300).get_counts())
 
-# 场景 B：内核重启后凭保存的 submission_id 或 job_id 找回计数
+# 场景 B：内核重启后凭保存的 submission_id 找回单条任务的计数
 # record = service.scheduler.wait_for_submission("<saved_submission_id>", timeout_seconds=300)
 # print(service.scheduler.download_job_result(record).get_counts())
 ```
+
+Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.recover()` 恢复。拿到任务对象后，按[第 09 章](qiskit-primitives.html)读取采样计数或期望值。
 
 ## 2. 常见报错与排查速查
 
@@ -59,15 +61,26 @@ service = QuantumSourceService(currency="OPEN")
 
 ## 3. 参考：底层五步提交接口速查（`SchedulerClient`）
 
-高层 `prepare_submission` + `confirm` 内部封装了以下 5 个底层网关方法；仅在自行对接调度系统或定制流水线时按序调用：
+一般使用 [`prepare_submission()` 和 `confirm()`](submission.html#confirm) 即可。自行对接调度系统时，按下面五步调用。第 1 至 3 步只准备报价，第 4 步才确认提交。
 
-| 顺序 | `SchedulerClient` 方法 | 关键入参 | 返回与作用 |
-| --- | --- | --- | --- |
-| 1 | `upload_job_input(...)` | `file_content` 或 `file_path`、`execution_plan="public"` | 上传 QASM 源码，返回 `upload_endpoint_id` |
-| 2 | `prepare_job(request)` | `JobPreparationCreate`（含设备、组织、`shots`、`upload_endpoint_id`、`currency`） | 发起计价请求，返回准备记录 `id` |
-| 3 | `get_preparation_result(prep_id)` | 步骤 2 的 `id` | 轮询至状态为 `"ready"`，从 `result.quote` 取出 `quote_id` 与 `quote_hash` |
-| 4 | `create_job(request)` | `JobCreate`（携带 `job_preparation_id`、`accepted_quote_id`、`accepted_quote_hash`） | 锁定报价正式提交，返回 `JobRead` 或 `SubmissionReceipt` |
-| 5 | `wait_for_submission(prep_id)` | 步骤 2 的 `id` | 等待排队与计算完成，随后调 `download_job_result(job)` 取结果 |
+| 步骤 | `SchedulerClient` 方法 | 操作与返回值 |
+| --- | --- | --- |
+| 1. 上传线路 | `upload_job_input(...)` | 传入 `file_content`（字节）或 `file_path`，二选一。返回 `upload_endpoint_id`。 |
+| 2. 请求报价 | `prepare_job(request)` | 用 `JobPreparationCreate` 传入 `organization_id`、`backend_class_id`、`name`、`upload_endpoint_id`、`job_subcategory_id` 和 `shots`。按需设置 `currency`。本版新任务使用 `execution_plan="public"` 和 `queue_priority="stand"`。保存返回对象的 `id`，记为 `prep_id`。 |
+| 3. 查询报价 | `get_preparation_result(prep_id)` | 每次只查一次。检查 `result.status.casefold()`，为 `"completed"` 时选择报价，为 `"failed"` 时查看 `result.message` 并停止。其他状态间隔一段时间再查，并设置等待上限。 |
+| 4. 确认提交 | `create_job(request)` | 核对金额、钱包和有效期后，按下方字段构造 `JobCreate`，只提交一次。返回 `JobRead` 或 `SubmissionReceipt`。 |
+| 5. 等待结果 | `wait_for_submission(prep_id, timeout_seconds=300)` | 沿用第 2 步的编号。任务完成后按[第 07 章](results.html#read-results)读取结果。超时或受理状态不明时，保留编号继续查询，切勿重复提交。 |
+
+**第 3 步如何选报价**　`result.quote` 是列表。按执行方案和钱包选出 `plan`，再从 `plan.queue_priorities` 中选出对应的队列 `priority`。找不到匹配项时先停止，避免默认使用第一项。
+
+**第 4 步如何填写 `JobCreate`**　仅在接受该报价后使用以下字段。
+
+| 字段 | 取值 |
+| --- | --- |
+| `job_preparation_id`、`organization_id` | `prep_id`、`result.organization_id` |
+| `execution_plan_id`、`queue_priority_id` | `plan.execution_plan_id`、`priority.queue_priority_id` |
+| `accepted_quote_id`、`accepted_quote_hash` | 同一份报价的 `plan.quote_id`、`plan.quote_hash` |
+| `confirm_hardware` | 确认提交时设为 `True` |
 
 ## 下一步
 

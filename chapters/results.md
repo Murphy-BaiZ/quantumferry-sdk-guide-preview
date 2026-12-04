@@ -53,56 +53,34 @@ print("Completed job_id:", job.id, "| status:", job.status)
 
 ## 3. 按想读取的数据选方法 {#read-results}
 
-确认 `job` 已进入完成态（`job.status.lower() == "completed"`）后，按你想获取的数据直接调用对应方法：
+先确认 `job.status.lower() == "completed"`。如果要读取**部分振幅或单振幅**，直接跳到[读取复数振幅](#amplitudes)。其他任务先下载一次结果，查看返回类型。
 
-| 想读取的数据 | Core SDK 读取方法 | 使用条件 |
+```python
+result = scheduler.download_job_result(job)
+print(result.result_kind)
+```
+
+按需选择下表中的一种读法。设备分布和读出修正分布是否可用，取决于任务配置和设备实际返回的数据。
+
+| 想读取的数据 | 读取方法 | 使用条件 |
 | --- | --- | --- |
-| 原始测量计数 | `result.get_counts()` | 任务包含计数结果 |
-| 设备返回分布 | `result.get_provider_distribution()` | 设备提供了有效分布 |
-| 读出修正分布 | `result.get_corrected_distribution()` | 已请求修正且对应分布可用 |
-| 模拟器测量概率 | `result.primary_value` | 结果类型为 `probabilities` |
-| 指定基态的复数振幅 | `output["result"]` | 原始结果类型为 `amplitudes` |
+| 测量计数 | `result.get_counts()` | 结果包含计数 |
+| 设备返回分布 | `result.get_provider_distribution()` | 设备返回有效分布，无需事先开启读出修正 |
+| 读出修正分布 | `result.get_corrected_distribution()` | 已开启读出修正，且设备返回有效分布 |
+| 模拟器测量概率 | `result.primary_value` | `result.result_kind` 为 `probabilities` |
 
-### 3.1 读取真机测量计数
+本源超导真机可用 `amend_flag=1` 或 `3` 开启读出修正。修正后的权重可能略小于零，实测对比见[第 13 章](qubit-picking.html)。
 
-```python
-result = scheduler.download_job_result(job)
-print(result.get_counts())
-```
+遇到 `ResultChannelUnavailableError` 时，改用当前结果支持的读法即可。例如，全振幅或含噪模拟器返回概率时，直接读 `result.primary_value`，无需调用 `get_counts()`。
 
-### 3.2 读取设备返回的分布
+### 3.1 读取复数振幅 {#amplitudes}
 
-```python
-print(result.get_provider_distribution())
-```
-
-### 3.3 读取开启误差修正后的分布
-
-```python
-print(result.get_corrected_distribution())
-```
-
-### 3.4 读取模拟器概率或指定基态振幅
-
-- **全振幅 / 含噪模拟器概率**（`result.result_kind` 为 `probabilities`）：
-
-```python
-result = scheduler.download_job_result(job)
-print(result.primary_value)
-```
-
-- **部分振幅 / 单振幅模拟器复数振幅**（原始输出 `result_kind == "amplitudes"`，不封装在 `UnifiedResult` 中）：
+部分振幅或单振幅模拟器返回 `amplitudes` 时，直接从原始输出读取指定基态的复数振幅，跳过上面的 `download_job_result(job)`。
 
 ```python
 output = scheduler.download_job_output(job)
 print(output["result"])
 ```
-
-### 3.5 分布通道使用条件与异常说明
-
-- **`get_provider_distribution()`**：读取设备额外返回的有效分布数据，不要求提交时开启读出修正（`amend_flag=0` 时若回包带有有效分布也可读取）。
-- **`get_corrected_distribution()`**：要求提交任务时已显式开启读出误差修正（如本源超导真机设置 `amend_flag=1` 或 `3`）且回包中对应分布可用；返回的修正权重保留数学去噪后的原始正负号（个别项可能略小于零，实测对比见[第 13 章](qubit-picking.html)）。
-- **`ResultChannelUnavailableError`**：当当前任务不包含所请求的数据通道（例如对仅返回概率的模拟器调用 `get_counts()`、设备未返回分布，或未开启修正却调用 `get_corrected_distribution()`）时，SDK 会抛出 `ResultChannelUnavailableError`（这不影响继续读取该任务实际存在的其他通道）。
 
 ## 4. 浏览近期任务列表
 
