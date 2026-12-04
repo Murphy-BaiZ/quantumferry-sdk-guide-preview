@@ -387,7 +387,7 @@
     .studio-grid .anno-pane { flex-basis: 75%; }
   }
 </style>
-<link rel="stylesheet" href="./assets/studio.css">
+<link rel="stylesheet" href="./assets/studio.css?v=7">
 </head>
 <body class="anno-closed">
   <div class="studio-bar">
@@ -402,6 +402,7 @@
     <div class="studio-right">
       <span class="status-pill" role="status" id="status">加载中...</span>
       <button class="bar-btn" id="mode-btn" type="button" title="隐藏左侧 Markdown 源码，专注阅读与批注">阅读模式</button>
+      <button class="bar-btn anno-toggle" id="outline-toggle" type="button" aria-controls="chapter-outline" aria-expanded="false" aria-label="本章目录" title="本章目录"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 5h13M8 12h10M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg><span>本章目录</span></button>
       <button class="bar-btn anno-toggle" id="anno-toggle-btn" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3zM8 9h8M8 13h5"/></svg>批注 <span id="open-count-top">0</span></button>
       <button class="save-btn" id="save-btn" title="下载当前章节 Markdown (Ctrl+S)" type="button">下载 .md</button>
     </div>
@@ -425,6 +426,13 @@
     </section>
 
     <aside class="anno-pane" id="anno-pane">
+      <nav id="chapter-outline" aria-label="本章目录" hidden>
+        <div class="toc-title"><strong>本章目录</strong>
+          <button type="button" class="icon-action" id="close-outline" aria-label="收起本章目录"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div id="outline-list"></div>
+      </nav>
+      <div id="review-tools">
       <div class="anno-top">
         <div class="anno-top-row">
           <span class="anno-title">审阅批注</span>
@@ -475,6 +483,7 @@
       </div>
 
       <div class="anno-list" id="anno-list"></div>
+      </div>
     </aside>
   </div>
 
@@ -486,7 +495,7 @@
 
   <dialog id="pkg-dialog" style="border:0;border-radius:14px;padding:24px 26px;max-width:min(460px,90vw);box-shadow:0 20px 70px #0e1f4338;color:#182640">
     <strong style="font-size:17px;display:block;margin-bottom:10px">公开审阅预览说明</strong>
-    <p style="font-size:14px;line-height:1.75;color:#475569;margin:0 0 18px">当前页面为手册正文与在线批注审阅站，已内置全部 13 章内容与配套空白 Notebook。SDK 安装包（<code>.whl</code>）及内部原始归档文件不包含在公开仓库中。</p>
+    <p style="font-size:14px;line-height:1.75;color:#475569;margin:0 0 18px">当前页面为手册正文与在线批注审阅站，已内置全部 15 章内容与配套空白 Notebook。SDK 安装包（<code>.whl</code>）及内部原始归档文件不包含在公开仓库中。</p>
     <form method="dialog" style="display:flex;justify-content:flex-end"><button class="bar-btn" style="background:#2157d5;color:#fff;border-color:#2157d5;padding:6px 16px;border-radius:8px;cursor:pointer">知道了</button></form>
   </dialog>
 
@@ -724,22 +733,12 @@ if (urlParams.get("mode") !== "edit" && localStorage.getItem("qf_view_mode") !==
   document.getElementById("mode-btn").classList.add("active-mode");
   document.getElementById("mode-btn").textContent = "双栏编辑";
 }
-if (urlParams.get("anno") === "open") {
-  document.body.classList.remove("anno-closed");
-  document.getElementById("anno-toggle-btn").classList.add("open");
-}
-
 document.getElementById("mode-btn").addEventListener("click", () => {
   const isReview = document.body.classList.toggle("review-mode");
   const btn = document.getElementById("mode-btn");
   btn.classList.toggle("active-mode", isReview);
   btn.textContent = isReview ? "双栏编辑" : "阅读模式";
   localStorage.setItem("qf_view_mode", isReview ? "review" : "edit");
-});
-
-document.getElementById("anno-toggle-btn").addEventListener("click", () => {
-  const closed = document.body.classList.toggle("anno-closed");
-  document.getElementById("anno-toggle-btn").classList.toggle("open", !closed);
 });
 
 function highlightQuoteInBlock(blockEl, quote, commentId, isResolved) {
@@ -812,8 +811,7 @@ function decoratePreviewBlocks() {
           openComposerForBlock(block);
           return;
         }
-        document.body.classList.remove("anno-closed");
-        document.getElementById("anno-toggle-btn").classList.add("open");
+        showNotes(true);
         const targetComment = openList[0] || matching[0];
         if (targetComment.status === "resolved" && filterStatus === "open") {
           setStatusFilter("all");
@@ -853,6 +851,7 @@ function wireFigures(){
 }
 function renderPreviewAndAnnotations() {
   preview.innerHTML = renderMarkdown(input.value);
+  buildOutline();
   addCopyButtons();
   wireFigures();
   decoratePreviewBlocks();
@@ -865,8 +864,7 @@ function getBlockCleanText(block) {
 }
 
 function openComposer(ctx) {
-  document.body.classList.remove("anno-closed");
-  document.getElementById("anno-toggle-btn").classList.add("open");
+  showNotes(true);
   draftContext = {
     quote: (ctx.quote || "").trim().slice(0, 500),
     section: ctx.section || "",
@@ -1009,8 +1007,7 @@ preview.addEventListener("click", e => {
   if (!mark) return;
   const cid = mark.dataset.commentId;
   if (!cid) return;
-  document.body.classList.remove("anno-closed");
-  document.getElementById("anno-toggle-btn").classList.add("open");
+  showNotes(true);
   const c = allComments.find(x => x.id === cid);
   if (c && c.status === "resolved" && filterStatus === "open") {
     setStatusFilter("all");
@@ -1170,7 +1167,7 @@ async function jumpToCommentTarget(c) {
     history.pushState(null, "", location.pathname + "?file=" + encodeURIComponent(c.file));
     await openFile(c.file);
   }
-  if(innerWidth < 690 && !document.body.classList.contains("anno-closed")) notesToggle.click();
+  if(phoneRail.matches) showNotes(false);
   if (!c.line_start) {
     previewPane.scrollTo({ top: 0, behavior: "smooth" });
     return;
@@ -1492,6 +1489,7 @@ function renderTabsBadgeOnly() {
     groupBuckets[gName].forEach(f => {
       if (f === "core-basics.md") section = guideGroup("Core");
       if (f === "qiskit.md") section = guideGroup("Qiskit");
+      if (f === "pennylane.md") section = guideGroup("PennyLane");
       const btn = document.createElement("button");
       btn.className = "file-tab" + (f === currentFile ? " active" : "");
       btn.type = "button";
@@ -1529,13 +1527,6 @@ function renderTabsBadgeOnly() {
       };
       section.appendChild(btn);
     });
-    if (gName === "操作指南") {
-      const pendingItem = document.createElement("span");
-      pendingItem.className = "file-tab pending-nav-item";
-      pendingItem.textContent = "使用指南（编写中）";
-      pendingItem.title = "PennyLane 操作指南正在编写中，安装选项见第 02 章";
-      guideGroup("PennyLane").appendChild(pendingItem);
-    }
     tabsEl.appendChild(wrap);
   });
   tabsEl.scrollTop = savedScroll;
@@ -1550,17 +1541,132 @@ function showContents(show) {
   tocToggle.setAttribute("aria-expanded",String(show));
   if(show) tabsEl.querySelector(".active")?.scrollIntoView({block:"nearest"});
 }
+// The chapter outline and the review tools can share the right rail.
+const outline = document.getElementById("chapter-outline");
+const outlineList = document.getElementById("outline-list");
+const outlineToggle = document.getElementById("outline-toggle");
 const notesToggle = document.getElementById("anno-toggle-btn");
-function reflectNotes() {
-  notesToggle.setAttribute("aria-expanded",String(!document.body.classList.contains("anno-closed")));
+const phoneRail = matchMedia("(max-width:690px)");
+const wideRail = matchMedia("(min-width:1081px)");
+let notesOpen = urlParams.get("anno") === "open" && innerWidth >= 860;
+let outlineOpen = wideRail.matches && document.body.classList.contains("review-mode");
+let sections = [], currentSectionLink = null, outlineFrame = 0, requestedSection = null;
+
+function syncRail() {
+  document.body.classList.toggle("anno-closed", !notesOpen && !outlineOpen);
+  document.body.classList.toggle("outline-only", outlineOpen && !notesOpen);
+  outline.hidden = !outlineOpen;
+  for (const [button, shown] of [[notesToggle,notesOpen],[outlineToggle,outlineOpen]]) {
+    button.classList.toggle("open", shown);
+    button.setAttribute("aria-expanded", String(shown));
+  }
+  scheduleOutline();
 }
-new MutationObserver(reflectNotes).observe(document.body,{attributes:true,attributeFilter:["class"]});
-notesToggle.setAttribute("aria-controls","anno-pane");
-if(innerWidth < 860) {
-  document.body.classList.add("anno-closed");
-  notesToggle.classList.remove("open");
+function showNotes(show) {
+  notesOpen = show;
+  if (show && phoneRail.matches) outlineOpen = false;
+  syncRail();
 }
-reflectNotes();
+function showOutline(show) {
+  outlineOpen = show;
+  if (show && phoneRail.matches) notesOpen = false;
+  syncRail();
+}
+notesToggle.setAttribute("aria-controls","review-tools");
+notesToggle.onclick = () => showNotes(!notesOpen);
+outlineToggle.onclick = () => showOutline(!outlineOpen);
+document.getElementById("close-outline").onclick = () => {
+  showOutline(false);
+  outlineToggle.focus();
+};
+wideRail.addEventListener("change", () => {
+  showOutline(wideRail.matches && document.body.classList.contains("review-mode"));
+});
+phoneRail.addEventListener("change", () => {
+  if (phoneRail.matches) { outlineOpen = false; notesOpen = false; syncRail(); }
+});
+
+function buildOutline() {
+  const ids = new Set();
+  const items = document.createDocumentFragment();
+  sections = [];
+  requestedSection = null;
+  currentSectionLink = null;
+  for (const heading of preview.querySelectorAll("h2,h3,h4")) {
+    const base = heading.id || "section-" + heading.dataset.lineStart;
+    let id = base, suffix = 2;
+    while (ids.has(id) || (document.getElementById(id) && document.getElementById(id) !== heading)) {
+      id = base + "-" + suffix++;
+    }
+    heading.id = id;
+    ids.add(id);
+    const link = document.createElement("a");
+    link.href = "#" + encodeURIComponent(id);
+    link.textContent = heading.textContent.trim();
+    link.dataset.level = heading.tagName.slice(1);
+    items.append(link);
+    sections.push({heading, link});
+  }
+  outlineList.replaceChildren(items);
+  if (!sections.length) outlineList.textContent = "本章暂无小节";
+  scheduleOutline();
+}
+
+function scheduleOutline() {
+  if (!outlineFrame) outlineFrame = requestAnimationFrame(updateOutline);
+}
+function updateOutline() {
+  outlineFrame = 0;
+  if (outline.hidden || !sections.length || !outlineList.clientHeight) return;
+  const top = previewPane.getBoundingClientRect().top;
+  const atEnd = previewPane.scrollTop > 0 && previewPane.scrollHeight - previewPane.scrollTop - previewPane.clientHeight < 2;
+  let item = sections[0];
+  for (const s of sections) {
+    if (s.heading.getBoundingClientRect().top > top + 36) break;
+    item = s;
+  }
+  // Near the end, multiple links may have the same maximum scroll position.
+  if (atEnd) {
+    item = requestedSection && requestedSection.heading.getBoundingClientRect().top >= top - 2
+      ? requestedSection : sections.at(-1);
+  } else requestedSection = null;
+  if (currentSectionLink !== item.link) {
+    currentSectionLink?.removeAttribute("aria-current");
+    currentSectionLink = item.link;
+    item.link.setAttribute("aria-current","location");
+  }
+  if (outlineList.contains(document.activeElement)) return;
+  const bounds = outlineList.getBoundingClientRect(), active = item.link.getBoundingClientRect();
+  if (active.top < bounds.top) outlineList.scrollTop -= bounds.top - active.top + 4;
+  else if (active.bottom > bounds.bottom) outlineList.scrollTop += active.bottom - bounds.bottom + 4;
+}
+function jumpToSection(hash, fromOutline = false) {
+  let id;
+  try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+  const target = document.getElementById(id);
+  if (!target || !preview.contains(target)) return;
+  requestedSection = sections.find(s => s.heading === target);
+  if (fromOutline && phoneRail.matches) showOutline(false);
+  target.scrollIntoView({block:"start", behavior:"instant"});
+  if (fromOutline) {
+    if (!document.body.classList.contains("review-mode")) scrollEditorToLine(+target.dataset.lineStart);
+    target.tabIndex = -1;
+    target.focus({preventScroll:true});
+  }
+  scheduleOutline();
+}
+outlineList.addEventListener("click", e => {
+  const link = e.target.closest("a");
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+  jumpToSection(link.hash, true);
+});
+previewPane.addEventListener("scroll", scheduleOutline, {passive:true});
+const outlineResize = new ResizeObserver(scheduleOutline);
+[previewPane,preview,outlineList].forEach(el => outlineResize.observe(el));
+syncRail();
+
 showContents(roomForNav.matches);
 roomForNav.addEventListener("change",e=>showContents(e.matches));
 tocToggle.onclick=()=>showContents(!document.body.classList.contains("show-toc"));
@@ -1573,7 +1679,9 @@ document.addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
   if(document.body.classList.contains("show-toc") && !roomForNav.matches) {
     showContents(false);tocToggle.focus();
-  } else if(innerWidth < 690 && !document.body.classList.contains("anno-closed") && !composerEl.classList.contains("visible")) {
+  } else if(phoneRail.matches && outlineOpen) {
+    showOutline(false);outlineToggle.focus();
+  } else if(phoneRail.matches && notesOpen && !composerEl.classList.contains("visible")) {
     notesToggle.click();notesToggle.focus();
   }
 });
@@ -1586,7 +1694,7 @@ for(const [key,step] of [["prev",-1],["next",1]]) {
 function updateCrumbs(){
   const i = fileListCache.indexOf(currentFile), m = metaMap[currentFile];
   if(!m)return;
-  const family = m.group !== "操作指南" ? "" : i < 7 ? "  /  Core" : "  /  Qiskit";
+  const family = m.group !== "操作指南" ? "" : currentFile.startsWith("pennylane") ? "  /  PennyLane" : currentFile.startsWith("qiskit") ? "  /  Qiskit" : "  /  Core";
   document.getElementById("crumb").textContent = m.group + family + "  /  " + m.label.slice(3);
   document.getElementById("position").textContent = m.label.slice(0,2) + " / " + fileListCache.length;
   document.getElementById("prev").disabled = i <= 0;
@@ -1644,7 +1752,7 @@ let manifestCache = null;
 
 async function loadList() {
   if (!manifestCache) {
-    const res = await fetch("./chapters.json");
+    const res = await fetch("./chapters.json?v=15-1");
     manifestCache = await res.json();
   }
   fileListCache = manifestCache.files || [];
@@ -1659,7 +1767,7 @@ async function openFile(rawName) {
   await loadList();
   const mapped = legacyMap[rawName] || rawName;
   const target = fileListCache.includes(mapped) ? mapped : "index.md";
-  const res = await fetch("./chapters/" + encodeURIComponent(target));
+  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=15-1");
   const content = await res.text();
   if(!roomForNav.matches) showContents(false);
   currentFile = target;
@@ -1717,10 +1825,7 @@ document.getElementById("preview").addEventListener("click", async e => {
     if (dirty && !confirm("当前文件有未保存修改，确定切换吗？")) return;
     history.pushState(null, "", location.pathname + "?file=" + encodeURIComponent(mdName) + hash);
     await openFile(mdName);
-    if (hash) {
-      const targetEl = document.getElementById(hash.slice(1));
-      if (targetEl) targetEl.scrollIntoView({ behavior: "smooth" });
-    }
+    if (hash) jumpToSection(hash);
   }
 });
 
@@ -1729,17 +1834,15 @@ window.addEventListener("popstate", async () => {
   if (targetFile !== currentFile) {
     await openFile(targetFile);
   }
-  if (window.location.hash) {
-    const el = document.getElementById(window.location.hash.slice(1));
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  }
+  if (location.hash) jumpToSection(location.hash);
+  else previewPane.scrollTop = 0;
 });
 
 (async function init() {
   const initialFile = new URLSearchParams(window.location.search).get("file") || "index.md";
   allComments = readStoredComments();
   await openFile(initialFile);
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  if (location.hash) jumpToSection(location.hash);
 })();
 </script>
 </body>

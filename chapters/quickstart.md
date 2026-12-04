@@ -1,7 +1,7 @@
 # 快速开始：运行第一条 Bell 线路
 
 > [!NOTE]
-> 本章使用 Core SDK。若使用 Qiskit 可直接查看 [08 使用 Qiskit](qiskit.html)（PennyLane 使用指南编写中，安装选项见 [02 安装与认证](setup.html#plugins)）。
+> 本章使用 Core SDK。使用框架插件时，可直接查看 [08 使用 Qiskit](qiskit.html) 或 [11 使用 PennyLane](pennylane.html)。
 
 完成[安装与认证](setup.html)后，按以下四步运行一条 Bell 线路，验证设备连接和结果读取。需要一份能直接改用的完整脚本，见 [04 Core 完整示例](core-basics.html)。
 

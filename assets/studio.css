@@ -172,3 +172,48 @@ body.review-mode.anno-closed .studio-grid{grid-template-columns:minmax(0,1fr)}
   #preview #flow ~ .table-scroll th{border-radius:10px;margin-top:10px;border-bottom:1px solid var(--line)}
   #preview #flow ~ .table-scroll td{border-radius:10px;margin-top:4px;border-top:1px solid var(--line)}
 }
+
+
+/* Chapter outline and notes share the right rail. */
+#review-tools{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
+.outline-only #review-tools,#chapter-outline[hidden]{display:none}
+#chapter-outline{display:flex;flex-direction:column;flex:0 1 auto;max-height:36%;min-height:96px;background:#fff;border-bottom:1px solid var(--line)}
+.outline-only #chapter-outline{flex:1;max-height:none;border-bottom:0;height:100%}
+#chapter-outline .toc-title{padding:12px 15px 6px 19px;font-size:15px;flex:none}
+#outline-list{display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:3px 12px 14px 18px;color:var(--sub);font-size:13px}
+#outline-list a{display:flex;align-items:center;flex:none;line-height:1.55;min-height:35px;padding:7px 10px 7px 13px;text-decoration:none;border-left:2px solid var(--line);color:#354966;overflow-wrap:anywhere}
+#outline-list a[data-level="3"]{padding-left:28px;color:var(--sub)}
+#outline-list a[data-level="4"]{padding-left:43px;color:var(--sub)}
+#outline-list a:hover{background:var(--soft);color:var(--accent)}
+#outline-list a[aria-current]{color:#174dbd;background:var(--tint);border-left-color:var(--accent);font-weight:650;border-radius:0 6px 6px 0}
+#outline-list a:focus-visible{outline-offset:-3px}
+#preview :is(h2,h3,h4)[tabindex="-1"]:focus{outline:none}
+#outline-toggle svg{display:none}
+@media(min-width:1081px){
+  body.review-mode.outline-only .studio-grid{grid-template-columns:minmax(0,1fr) clamp(244px,21vw,308px)}
+  body.outline-only:not(.review-mode) .studio-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) 258px}
+}
+@media(max-height:670px){
+  .anno-pane:not(.outline-only) #chapter-outline{max-height:29%}
+  #review-tools .anno-list{min-height:128px}
+}
+@media(max-width:780px){
+  #outline-toggle svg{display:block}
+  #outline-toggle span{display:none}
+}
+@media(max-width:540px){
+  .studio-title{display:none}
+  .studio-bar .studio-right{gap:4px}
+  .studio-bar #outline-toggle{min-width:32px;padding:0 6px;justify-content:center}
+}
+@media(max-width:360px){
+  .studio-bar #open-count-top{display:none}
+  .studio-bar .bar-btn,.studio-bar .bar-btn.active-mode,.studio-bar .save-btn{padding:0 5px}
+  #chapters svg{display:none}
+}
+@media(pointer:coarse){#outline-list a,#close-outline{min-height:44px}}
+
+
+/* The static edition has two export buttons and a longer status message. */
+#review-tools .anno-actions{flex-wrap:wrap}
+@media(max-width:1120px){.studio-bar #status.saved{display:none}}

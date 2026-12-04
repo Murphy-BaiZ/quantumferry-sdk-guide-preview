@@ -101,7 +101,7 @@ print(output["result"])
 ### 3.5 分布通道使用条件与异常说明
 
 - **`get_provider_distribution()`**：读取设备额外返回的有效分布数据，不要求提交时开启读出修正（`amend_flag=0` 时若回包带有有效分布也可读取）。
-- **`get_corrected_distribution()`**：要求提交任务时已显式开启读出误差修正（如本源超导真机设置 `amend_flag=1` 或 `3`）且回包中对应分布可用；返回的修正权重保留数学去噪后的原始正负号（个别项可能略小于零，实测对比见[第 11 章](qubit-picking.html)）。
+- **`get_corrected_distribution()`**：要求提交任务时已显式开启读出误差修正（如本源超导真机设置 `amend_flag=1` 或 `3`）且回包中对应分布可用；返回的修正权重保留数学去噪后的原始正负号（个别项可能略小于零，实测对比见[第 13 章](qubit-picking.html)）。
 - **`ResultChannelUnavailableError`**：当当前任务不包含所请求的数据通道（例如对仅返回概率的模拟器调用 `get_counts()`、设备未返回分布，或未开启修正却调用 `get_corrected_distribution()`）时，SDK 会抛出 `ResultChannelUnavailableError`（这不影响继续读取该任务实际存在的其他通道）。
 
 ## 4. 浏览近期任务列表
@@ -114,6 +114,6 @@ for item in scheduler.list_jobs(organization_id=None, limit=10).jobs:
 ## 下一步
 
 - [08 使用 Qiskit](qiskit.html)　使用 Qiskit 构造线路、批量采样或计算期望值。
-- [11 量子态层析与保真度](qubit-picking.html#tomography)　了解测量计数与量子态保真度的区别。
-- [12 常见问题](troubleshooting.html)　排查常见报错与查看底层五步提交接口参考。
+- [13 量子态层析与保真度](qubit-picking.html#tomography)　了解测量计数与量子态保真度的区别。
+- [14 常见问题](troubleshooting.html)　排查常见报错与查看底层五步提交接口参考。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_results.ipynb)

@@ -137,5 +137,5 @@ print("Quote:", prepared.quote.to_dict())
 
 - [05 设备与配置](devices.html)　查看 Core SDK 中的真机与云模拟器配置写法。
 - [10 映射与编译](qiskit-config.html)　返回 Qiskit 日常选位与云模拟器衔接示例。
-- [12 常见问题](troubleshooting.html)　查看超时恢复与常见报错速查表。
+- [14 常见问题](troubleshooting.html)　查看超时恢复与常见报错速查表。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_qubit_picking.ipynb)

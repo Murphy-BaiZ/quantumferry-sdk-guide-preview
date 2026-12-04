@@ -71,5 +71,5 @@ service = QuantumSourceService(currency="OPEN")
 
 ## 下一步
 
-- [13 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
+- [15 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_troubleshooting.ipynb)

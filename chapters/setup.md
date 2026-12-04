@@ -15,7 +15,7 @@
 
 在安装包所在目录打开终端。以下命令安装 Core、两个插件和系统密码箱支持，并额外安装 JupyterLab 与 ipykernel，方便运行示例 Notebook。
 
-- [下载 SDK `0.4.16+20261116.pennylanealigned` 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl) · [13 版本更新说明](release-notes.html)
+- [下载 SDK `0.4.16+20261116.pennylanealigned` 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl) · [15 版本更新说明](release-notes.html)
 
 **Windows（PowerShell）**：
 
@@ -41,7 +41,7 @@ python -m pip install "./quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3
 
 - **Core SDK**　删除整个方括号及其中的内容。
 - **Qiskit**　改为 `[qiskit]`，安装后见[使用 Qiskit](qiskit.html)。
-- **PennyLane**　改为 `[pennylane]`（使用指南编写中）。
+- **PennyLane**　改为 `[pennylane]`，见 [11 使用 PennyLane](pennylane.html)。
 
 使用系统密码箱时加上 `secure`，例如 `[pennylane,secure]` 或 `[secure]`。不用 Notebook 可以省略命令末尾的 `jupyterlab ipykernel`。
 

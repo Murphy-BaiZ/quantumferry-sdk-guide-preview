@@ -42,6 +42,7 @@ print("Counts:", counts)
 ```
 
 - `meas` 是 `measure_all()` 默认创建的经典寄存器名；若你的线路使用自定义寄存器（如 `ClassicalRegister(2, "c")`），改为 `.data.c.get_counts()`。
+- 本源真机开启[读出修正](qubit-picking.html#hardware-options)后，Sampler 的 `get_counts()` 仍返回原始整数计数。
 
 ## 2. 用 Estimator 计算期望值 {#estimator}
 
@@ -66,10 +67,11 @@ print("Expectation values:", data.evs)
 print("Standard errors:", data.stds)
 ```
 
-- 一次传入多个观测量（如 `[SparsePauliOp("ZZ"), SparsePauliOp("XX")]`）时，`data.evs` 与 `data.stds` 按观测量的输入顺序排列。本源真机开启读出修正（`amend_flag=1` 或 `3`）时，SDK 基于修正分布计算期望值，`stds` 显示为 `NaN`。
+- 一次传入多个观测量时，`data.evs` 和 `data.stds` 按观测量的输入顺序排列。
+- 本源真机开启[读出修正](qubit-picking.html#hardware-options)（`amend_flag=1` 或 `3`）时，Estimator 用修正分布计算 `data.evs`。此时通常无法从修正分布估计标准误差，`data.stds` 显示为 `NaN`。纯恒等观测量的标准误差为 `0`。
 
 ## 下一步
 
 - [10 映射与编译](qiskit-config.html)　指定芯片物理比特，或调整真机编译与读出修正选项。
-- [12 常见问题](troubleshooting.html)　遇到等待超时或收到回执时，凭已保存的 `submission_ids` 找回原任务。
+- [14 常见问题](troubleshooting.html)　遇到等待超时或收到回执时，凭已保存的 `submission_ids` 找回原任务。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_qiskit_primitives.ipynb)

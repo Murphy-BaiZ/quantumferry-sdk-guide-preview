@@ -10,6 +10,8 @@
     "qiskit.md",
     "qiskit-primitives.md",
     "qiskit-config.md",
+    "pennylane.md",
+    "pennylane-measurements.md",
     "qubit-picking.md",
     "troubleshooting.md",
     "release-notes.md"
@@ -66,18 +68,28 @@
       "group": "操作指南"
     },
     {
+      "file": "pennylane.md",
+      "label": "11 使用 PennyLane",
+      "group": "操作指南"
+    },
+    {
+      "file": "pennylane-measurements.md",
+      "label": "12 测量与参数扫描",
+      "group": "操作指南"
+    },
+    {
       "file": "qubit-picking.md",
-      "label": "11 真机选位与配置",
+      "label": "13 真机选位与配置",
       "group": "进阶选读"
     },
     {
       "file": "troubleshooting.md",
-      "label": "12 常见问题",
+      "label": "14 常见问题",
       "group": "参考与更新"
     },
     {
       "file": "release-notes.md",
-      "label": "13 版本更新说明",
+      "label": "15 版本更新说明",
       "group": "参考与更新"
     }
   ],
