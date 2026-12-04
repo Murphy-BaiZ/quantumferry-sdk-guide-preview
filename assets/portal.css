@@ -72,3 +72,83 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid var
 .api-reference h3 { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; margin-top:2.5rem; padding:.8rem 1rem; border-left:3px solid var(--accent); background:var(--accent-soft); border-radius:0 8px 8px 0; }
 .api-reference td:first-child { overflow-wrap:anywhere; }
 .api-reference pre, .api-reference pre code { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Keep framework titles visible in the earlier flat navigation. */
+#tabs .nav-group:has(> [title="core-basics.md"]) > .nav-group-label::after,
+#tabs .nav-group:has(> [title="core-basics.md"])::before,
+#tabs .nav-group:has(> [title="core-basics.md"])::after {
+  color: #334155; font: 700 12px/1.6 system-ui, sans-serif; white-space: nowrap; padding: 0 4px;
+}
+#tabs .nav-group:has(> [title="core-basics.md"]) > .nav-group-label::after { content: "Core"; margin-left: 8px; }
+#tabs .nav-group:has(> [title="core-basics.md"])::before { content: "Qiskit"; order: 1; }
+#tabs .nav-group:has(> [title="core-basics.md"]) > [title^="qiskit"] { order: 2; }
+#tabs .nav-group:has(> [title="core-basics.md"])::after { content: "PennyLane · 安装见 02"; order: 3; }
+#preview h1 + .callout-note { font-size: 13px; line-height: 1.6; padding: 6px 12px; }
+#preview h1 + .callout-note p { font-size: inherit; margin: 0; }
+#preview h1 + .callout-note .callout-title { display: none; }
+#preview :is(#sim-modes, #sim-config, #read-results) ~ .table-scroll td code { white-space: nowrap; }
+
+
+/* Reserve space for the review badge beside annotated text. */
+#preview :is(p,li,h1,h2,h3,h4,.callout-box).annotatable-block:has(> .block-anno-btn.has-count) {
+  box-sizing: border-box;
+  padding-inline-end: 54px;
+}
+
+/* Qiskit interface directory: the links remain usable without a stylesheet. */
+article #choose-interface + ul {
+  display: grid; container-type: inline-size; grid-template-columns: repeat(3,minmax(0,1fr));
+  padding: 0; margin: 14px 0 24px; list-style: none; gap: 12px;
+}
+article #choose-interface + ul > li {
+  --ink: #334fa0; --surface: #f2f5ff; --rule: #d8e1fa;
+  padding: 0; margin: 0; min-width: 0; list-style: none;
+}
+article #choose-interface + ul > li:nth-child(2) { --ink:#096b58; --surface:#ebf8f4; --rule:#bfe6d9; }
+article #choose-interface + ul > li:nth-child(3) { --ink:#5c42b5; --surface:#f4f1ff; --rule:#e1d8fa; }
+article #choose-interface + ul > li::marker {content:"";}
+article #choose-interface + ul > li > a {
+  position:relative; display:block; height:100%; box-sizing:border-box; text-align:left;
+  padding:15px 14px; border-radius:12px; border:1px solid var(--rule);
+  background:var(--surface); text-decoration:none; color:#344460;
+  font: normal 14px/1.8 "Microsoft YaHei",system-ui,sans-serif;
+}
+article #choose-interface + ul > li > a::after {
+  content:""; position:absolute; top:24px; right:18px; width:7px; height:7px;
+  border-right:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg);
+}
+article #choose-interface + ul > li > a:is(:hover,:focus-visible) {
+  border-color:var(--ink); box-shadow:0 2px 6px #13274312;
+}
+article #choose-interface + ul a strong { color:var(--ink); font:700 20px/1.55 Consolas,monospace; }
+article #choose-interface + ul a code { color:var(--ink); background:transparent; padding:0; font:600 14px/1.8 Consolas,monospace; white-space:nowrap; }
+article #choose-interface + ul a br:last-of-type { display:block;content:"";margin:10px 0 6px;border-top:1px solid var(--rule); }
+article #choose-interface + ul a:focus-visible { outline:2px solid var(--ink);outline-offset:2px; }
+
+@container (max-width: 645px) {
+  article #choose-interface + ul > li { grid-column:1 / -1; }
+  article #choose-interface + ul > li > a { padding:10px 34px 10px 15px; line-height:1.6; }
+  article #choose-interface + ul > li > a::after { top:calc(50% - 5px); }
+  article #choose-interface + ul a strong { display:inline-block; min-width:7em; font-size:17px; }
+  article #choose-interface + ul a br:first-of-type { display:none; }
+}
+@container (min-width: 400px) and (max-width: 645px) {
+  article #choose-interface + ul a br:last-of-type { display:none; }
+  article #choose-interface + ul a code:first-of-type { margin-inline-start:1em; }
+}
+
+/* The running legacy editor reads its initial chapter list once at startup. */
+#tabs .nav-group:has(> [title="core-basics.md"]) { reading-flow:flex-visual; }
+#tabs .nav-group:has(> [title="core-basics.md"]) > .nav-group-label { order:-5; }
+#tabs .nav-group > button.file-tab[title="core-basics.md"] { order:-4; }
+#tabs .nav-group > button.file-tab[title="core-basics.md"] > span:first-child:not(.chapter-num) {display:none;}
+#tabs .nav-group > button.file-tab[title="core-basics.md"]:has(> span:first-child:not(.chapter-num))::before {content:"04 Core 完整示例";font-size:12.5px;}
+#tabs .nav-group > button.file-tab[title="devices.md"] { order:-3; }
+#tabs .nav-group > button.file-tab[title="devices.md"] > span:first-child:not(.chapter-num) {display:none;}
+#tabs .nav-group > button.file-tab[title="devices.md"]:has(> span:first-child:not(.chapter-num))::before {content:"05 设备与配置";font-size:12.5px;}
+#tabs .nav-group > button.file-tab[title="submission.md"] { order:-2; }
+#tabs .nav-group > button.file-tab[title="submission.md"] > span:first-child:not(.chapter-num) {display:none;}
+#tabs .nav-group > button.file-tab[title="submission.md"]:has(> span:first-child:not(.chapter-num))::before {content:"06 报价与提交";font-size:12.5px;}
+#tabs .nav-group > button.file-tab[title="results.md"] { order:-1; }
+#tabs .nav-group > button.file-tab[title="results.md"] > span:first-child:not(.chapter-num) {display:none;}
+#tabs .nav-group > button.file-tab[title="results.md"]:has(> span:first-child:not(.chapter-num))::before {content:"07 查询与结果";font-size:12.5px;}

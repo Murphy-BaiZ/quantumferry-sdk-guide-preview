@@ -1,31 +1,27 @@
-# QuantumFerry SDK 用户手册 · 公开审阅与批注工作台
+# QuantumFerry SDK 用户手册 · 公开审阅台
 
-包含 **SDK Core（第 01–10 章）** 与 **Qiskit 插件（第 11–13 章）** 共 13 章草稿的公开排版预览与在线批注功能。
+**在线打开：[QuantumFerry SDK 手册审阅台](https://murphy-baiz.github.io/quantumferry-sdk-guide-preview/)**
 
-**在线打开：[QuantumFerry SDK 手册审阅与批注工作台](https://murphy-baiz.github.io/quantumferry-sdk-guide-preview/)**
+## 审阅与批注说明
 
-## Mentor 审阅与批注说明
+- **无需任何本地文件**：全部 13 章正文、流程图与代码高亮均已内置在网页中。
+- **添加批注**：点击右上角 **`批注`** 打开审阅栏；在正文中**划词选中文字**或点击任意段落右侧 **`+`** 即可添加意见（自动记录章节、小节、行号与原文摘录，实时暂存在当前浏览器中）。
+- **一键发回**：全部审阅完成后，在右侧批注栏点击 **`复制汇总`**（直接粘贴至微信/飞书发送）或 **`导出 MD` / `导出 JSON`** 发回即可。
 
-1. **无需任何本地文件**：全部 13 章正文、流程图与代码排版均内置在网页中，打开链接即可直接阅读。
-2. **添加批注**：在正文中**鼠标划词选中任意文字/代码**，或将鼠标移到段落/代码块右上角点击 **`+ 批注`**，即可写下审阅意见（自动记录所属章节、小节标题、行号与原文摘录）。
-3. **一键发回批注**：批注实时保存在您当前浏览器的本地存储中（刷新或切换章节不会丢失）。全部审阅完成后，点击页面右上角 **`复制全部批注`**（直接粘贴至微信/飞书发送）或 **`导出批注 .md`** / **`备份 .json`** 发回即可。
+## 章节目录
 
-## 审阅章节目录（共 13 章）
-
-| 顺序 | 模块 | 章节 | Markdown |
+| 页码 | 分组 | 章节 | 文件 |
 | --- | --- | --- | --- |
-| 01 | SDK CORE | SDK 概览 | [index.md](chapters/index.md) |
-| 02 | SDK CORE | 安装 SDK | [install.md](chapters/install.md) |
-| 03 | SDK CORE | 连接与认证 | [connection.md](chapters/connection.md) |
-| 04 | SDK CORE | 快速开始 | [quickstart.md](chapters/quickstart.md) |
-| 05 | SDK CORE | Core 入门与示例 | [core.md](chapters/core.md) |
-| 06 | SDK CORE | 设备发现与选择 | [backend-discovery.md](chapters/backend-discovery.md) |
-| 07 | SDK CORE | Core 设备配置 | [capabilities-core.md](chapters/capabilities-core.md) |
-| 08 | SDK CORE | 任务提交与报价 | [job-submission.md](chapters/job-submission.md) |
-| 09 | SDK CORE | 任务查询与分页 | [job-query.md](chapters/job-query.md) |
-| 10 | SDK CORE | 底层提交协议 | [low-level.md](chapters/low-level.md) |
-| 11 | QISKIT 插件 | Qiskit 入门与示例 | [qiskit.md](chapters/qiskit.md) |
-| 12 | QISKIT 插件 | Qiskit 设备配置与编译 | [capabilities-qiskit.md](chapters/capabilities-qiskit.md) |
-| 13 | QISKIT 插件 | Qiskit Primitives | [qiskit-primitives.md](chapters/qiskit-primitives.md) |
-
-各章页面右上角也可直接下载配套空白输出 Notebook（`.ipynb`）；SDK 安装包不包含在公开仓库内。
+| 01 | 快速入门 | 概览 | [index.md](chapters/index.md) |
+| 02 | 快速入门 | 安装与认证 | [setup.md](chapters/setup.md) |
+| 03 | 快速入门 | 快速开始 | [quickstart.md](chapters/quickstart.md) |
+| 04 | 操作指南 | Core 完整示例 | [core-basics.md](chapters/core-basics.md) |
+| 05 | 操作指南 | 设备与配置 | [devices.md](chapters/devices.md) |
+| 06 | 操作指南 | 报价与提交 | [submission.md](chapters/submission.md) |
+| 07 | 操作指南 | 查询与结果 | [results.md](chapters/results.md) |
+| 08 | 操作指南 | 使用 Qiskit | [qiskit.md](chapters/qiskit.md) |
+| 09 | 操作指南 | 采样与期望值 | [qiskit-primitives.md](chapters/qiskit-primitives.md) |
+| 10 | 操作指南 | 映射与编译 | [qiskit-config.md](chapters/qiskit-config.md) |
+| 11 | 进阶选读 | 真机选位与配置 | [qubit-picking.md](chapters/qubit-picking.md) |
+| 12 | 参考与更新 | 常见问题 | [troubleshooting.md](chapters/troubleshooting.md) |
+| 13 | 参考与更新 | 版本更新说明 | [release-notes.md](chapters/release-notes.md) |

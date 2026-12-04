@@ -1,93 +1,96 @@
-[
-  {
-    "file": "index.md",
-    "title": "SDK 概览",
-    "number": "01",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_index.ipynb"
-  },
-  {
-    "file": "install.md",
-    "title": "安装 SDK",
-    "number": "02",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_install.ipynb"
-  },
-  {
-    "file": "connection.md",
-    "title": "连接与认证",
-    "number": "03",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_connection.ipynb"
-  },
-  {
-    "file": "quickstart.md",
-    "title": "快速开始",
-    "number": "04",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_quickstart.ipynb"
-  },
-  {
-    "file": "core.md",
-    "title": "Core 入门与示例",
-    "number": "05",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_core.ipynb"
-  },
-  {
-    "file": "backend-discovery.md",
-    "title": "设备发现与选择",
-    "number": "06",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_backend_discovery.ipynb"
-  },
-  {
-    "file": "capabilities-core.md",
-    "title": "Core 设备配置",
-    "number": "07",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_capabilities_core.ipynb"
-  },
-  {
-    "file": "job-submission.md",
-    "title": "任务提交与报价",
-    "number": "08",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_job_submission.ipynb"
-  },
-  {
-    "file": "job-query.md",
-    "title": "任务查询与分页",
-    "number": "09",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_job_query.ipynb"
-  },
-  {
-    "file": "low-level.md",
-    "title": "底层提交协议",
-    "number": "10",
-    "group": "SDK CORE",
-    "notebook": "sdk_user_guide_low_level.ipynb"
-  },
-  {
-    "file": "qiskit.md",
-    "title": "Qiskit 入门与示例",
-    "number": "11",
-    "group": "QISKIT 插件",
-    "notebook": "sdk_user_guide_qiskit.ipynb"
-  },
-  {
-    "file": "capabilities-qiskit.md",
-    "title": "Qiskit 设备配置与编译",
-    "number": "12",
-    "group": "QISKIT 插件",
-    "notebook": "sdk_user_guide_capabilities_qiskit.ipynb"
-  },
-  {
-    "file": "qiskit-primitives.md",
-    "title": "Qiskit Primitives",
-    "number": "13",
-    "group": "QISKIT 插件",
-    "notebook": "sdk_user_guide_qiskit_primitives.ipynb"
+{
+  "files": [
+    "index.md",
+    "setup.md",
+    "quickstart.md",
+    "core-basics.md",
+    "devices.md",
+    "submission.md",
+    "results.md",
+    "qiskit.md",
+    "qiskit-primitives.md",
+    "qiskit-config.md",
+    "qubit-picking.md",
+    "troubleshooting.md",
+    "release-notes.md"
+  ],
+  "meta": [
+    {
+      "file": "index.md",
+      "label": "01 概览",
+      "group": "快速入门"
+    },
+    {
+      "file": "setup.md",
+      "label": "02 安装与认证",
+      "group": "快速入门"
+    },
+    {
+      "file": "quickstart.md",
+      "label": "03 快速开始",
+      "group": "快速入门"
+    },
+    {
+      "file": "core-basics.md",
+      "label": "04 Core 完整示例",
+      "group": "操作指南"
+    },
+    {
+      "file": "devices.md",
+      "label": "05 设备与配置",
+      "group": "操作指南"
+    },
+    {
+      "file": "submission.md",
+      "label": "06 报价与提交",
+      "group": "操作指南"
+    },
+    {
+      "file": "results.md",
+      "label": "07 查询与结果",
+      "group": "操作指南"
+    },
+    {
+      "file": "qiskit.md",
+      "label": "08 使用 Qiskit",
+      "group": "操作指南"
+    },
+    {
+      "file": "qiskit-primitives.md",
+      "label": "09 采样与期望值",
+      "group": "操作指南"
+    },
+    {
+      "file": "qiskit-config.md",
+      "label": "10 映射与编译",
+      "group": "操作指南"
+    },
+    {
+      "file": "qubit-picking.md",
+      "label": "11 真机选位与配置",
+      "group": "进阶选读"
+    },
+    {
+      "file": "troubleshooting.md",
+      "label": "12 常见问题",
+      "group": "参考与更新"
+    },
+    {
+      "file": "release-notes.md",
+      "label": "13 版本更新说明",
+      "group": "参考与更新"
+    }
+  ],
+  "legacy": {
+    "install.md": "setup.md",
+    "connection.md": "setup.md",
+    "core.md": "core-basics.md",
+    "job-submission.md": "submission.md",
+    "backend-discovery.md": "devices.md",
+    "capabilities-core.md": "devices.md",
+    "job-query.md": "results.md",
+    "capabilities-qiskit.md": "qiskit-config.md",
+    "low-level.md": "troubleshooting.md",
+    "compilation.md": "qiskit-config.md"
   }
-]
+}
