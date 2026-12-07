@@ -4,7 +4,7 @@
 
 ## 1. 等待超时或中断后如何找回原任务（切勿重提）
 
-无论在 Core、Qiskit 还是 PennyLane 中，遇到 `TimeoutError` **只代表本地停止了等待**，云端任务仍在排队或运行。**切勿重跑 `prepare + confirm`**（否则会新建重复任务并双倍扣费），请按手头持有的对象恢复：
+等待超时仅表示本次等待结束。请先用原提交编号查询状态。重复准备并确认任务可能产生第二笔费用。
 
 ### 1.1 Core SDK 恢复写法
 
@@ -27,7 +27,7 @@ scheduler = SchedulerClient()
 ### 1.2 Qiskit 插件恢复与排队取消写法
 
 - **同一会话已有 `job` 超时**：稍后直接对**同一个 `job`** 再次调用 `job.result(timeout=300)`。
-- **确认后只拿到 `PreparedSubmissionReceipt`**：例如一批两条线路，A 已受理，B 尚未发出。此时即使 A 已有任务号，整批仍只有提交回执，不能调用 `.result()`。用原来的 `prepared.recover()` 只读查询。若仍是回执，保留原编号核对进度。查询不会补发尚未提交的线路。整批中每条线路都已建单或进入 `queued`、`submitting`，就可以对任务对象调用 `job.result(timeout=300)` 等待，本源任务号此时可以尚未返回。
+- **只拿到 `PreparedSubmissionReceipt`**　用 `prepared.recover()` 查询原提交。整批线路都已建单或进入 `queued`、`submitting` 后，就能用返回的任务对象等待结果，无需等厂商返回任务编号。如果仍是回执或查询报错，保留原提交编号，稍后再查。查询不会补发尚未提交的线路。
 - **内核已重启、`job` 变量丢失**：通过 `service.scheduler` 按保存的 `submission_id` 或 `job_id` 拉回结果。
 - **排队期撤回**：任务仍在平台 `"queued"` 阶段时可调 `job.cancel()` 取消并释放额度（已被设备受理则抛出 `JobNotCancelableError`）。
 
@@ -51,9 +51,11 @@ Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.r
 ### 1.3 PennyLane 插件恢复与排队取消写法 {#pennylane-recover}
 
 - **同一会话已有 `job` 超时**：稍后直接对**同一个 `job`** 再次调用 `job.result(timeout=300)`。
-- **确认过程中断**：用原有的 `prepared.recover()` 查询已尝试提交的任务（不会补发未提交的任务）；全部子任务就绪后调用 `.result(timeout=300)` 还原测量值。
-- **内核已重启、`job` 变量丢失**：凭准备阶段保存的 `submission_ids` 逐条调用 `scheduler.wait_for_submission(...)` 拉回底层结果。
+- **确认过程中断**：用原有的 `prepared.recover()` 查询已尝试提交的任务（不会补发未提交的任务）；全部子任务就绪后调用 `.result(timeout=300)` 还原测量值。若仍有未提交的子任务，可能抛出 `BatchSubmissionPendingError`，可核对其中的 `attempted_preparation_ids` 与 `unsubmitted_preparation_ids`。
+- **内核已重启、`job` 变量丢失**：新建已认证的 `SchedulerClient`，凭准备阶段保存的 `submission_ids`，对已尝试的原提交先用 `get_submission(sid)` 查状态，适合等待时用 `scheduler.wait_for_submission(sid, timeout_seconds=300)`，成功后再 `download_job_result(record)` 拉回底层结果。只保存了任务编号时用 `wait_for_job`。
 - **排队期撤回**：任务仍在平台 `"queued"` 阶段时可调用 `dev.cancel_job(submission_id)` 申请取消。
+
+扫描前请保留参数顺序和本次打印的提交编号。原对象仍在时，SDK 可以按原顺序还原测量结果。内核重启后，可以凭编号查回各条底层任务。一个参数可能拆成多条测量任务，请同时保留线路和测量设置，别把每个提交编号直接当成一个参数点。当前没有仅凭编号就能重建原始 PennyLane 批次的公开入口，也不要为恢复结果重新提交。
 
 ```python
 # 场景 A：仍在原会话中，查询已尝试提交的批次并等待结果
@@ -73,11 +75,12 @@ Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.r
 | 遇到的报错或现象 | 原因 | 解决办法 |
 | --- | --- | --- |
 | `ResultChannelUnavailableError` | 对全振幅/含噪模拟器调了 `get_counts()`，或未开启 `amend_flag=1/3` 就调了 `get_corrected_distribution()` | 模拟器概率结果改读 `result.primary_value`；部分/单振幅改调 `download_job_output(job)["result"]` |
-| `ValueError: Logical lowering requires an advertised supported input gate set` | 在 Qiskit `return_backend` 中误填了云模拟器短码（模拟器门集列表为空） | Qiskit `Backend` / Primitives 只选 `is_hardware=True` 的真机；跑云模拟器用 `qasm2.dumps(qc)` 交 Core（见 [映射与编译](qiskit-config.html)） |
+| `ValueError: Logical lowering requires an advertised supported input gate set.` | 当前设备没有声明 Qiskit 可识别的输入门 | 核对设备类型和 `backend.capabilities.supported_gates`。使用云模拟器时，参阅[第 10 章的 Core 提交方法](qiskit-config.html#cloud-sim)。 |
 | 提示需要指定 `organization_id` | 当前账号归属于多个组织，无法自动唯一推断扣费组织 | 先调 `scheduler.management.list_user_organizations()` 查看并显式传入 `organization_id` |
-| `ValueError: 报价已过期...` | `prepare` 后未及时 `confirm`，超过了报价单的 `expires_at_utc` | 原准备记录未扣费，重新调用 `prepare_submission` / `.prepare(...)` 生成新报价即可 |
+| `ValueError: 报价已过期...` | `prepare` 后未及时 `confirm`，超过了报价单的 `expires_at_utc` | 原准备记录未扣费，重新调用 `prepare_submission` / `.prepare(...)` 生成新报价即可。已经尝试确认的提交，先按原编号查询 |
+| `backend capability snapshot ... expired` | Notebook 之前查到的设备能力清单已超过有效期（`valid_until_utc`）。例如早上取得的 Backend 记录了可用比特、支持的门和有效时间，下午再用时可能已到期，即使设备没有变化也可能触发 | 重新获取设备信息，再准备尚未提交的线路。Qiskit 用 `backend = service.return_backend("<hardware_short_code>")`，沿用原设备短码和必要的自定义配置，重新检查布局。这不是账号、密钥或设备本身失效，也不同于上一行的报价过期 |
 | 报错提示使用了 `optimization_level` 或 `execution_options` | 沿用了已废弃的旧版嵌套字段名 | 将设备支持的布尔/枚举开关直接平铺写入 `configuration_data`（见 [设备与配置](devices.html)） |
-| `JobNotCancelableError` / `BatchCancellationError` | 调取消时任务已发往上游量子设备执行 | 无法撤回已派发任务，沿原编号等待结果即可 |
+| `JobNotCancelableError` / `BatchCancellationError` | 单条任务已发往上游量子设备，或批量撤回中部分项无法取消 / 请求超时 | 单条已派发任务沿原编号等待结果；批量报 `BatchCancellationError` 时先看 `cancelled_ids` 和 `failures`，再按原编号核实未确认项 |
 
 ## 3. 参考：底层五步提交接口速查（`SchedulerClient`）
 
@@ -104,5 +107,6 @@ Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.r
 
 ## 下一步
 
-- [15 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
+- [15 API 速查参考](api-reference.html)　按 Core、Qiskit、PennyLane 快速检索常用类、方法与默认参数。
+- [16 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_troubleshooting.ipynb)

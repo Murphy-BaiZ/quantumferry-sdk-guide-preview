@@ -9,7 +9,9 @@
 
 下方代码默认读取[第 02 章配置的两个环境变量](setup.html#env-vars)：平台地址 `QUANTUM_SOURCE_API_URL` 与密钥文件路径 `QUANTUM_SOURCE_SDK_KEY`。若使用系统密码箱或手动传入密钥，先按[第 02 章第 4.4 节](setup.html#reuse-connection)复用已有连接。
 
-记下在线设备的 `short_code`。如果账号属于多个组织，还要记下本次使用的 `org_id`。
+选择一台支持 OpenQASM 2 和测量、至少有两个可用比特的设备，将它的 `short_code` 填入下一步的 `backend_id`。如果列表中的信息不全，请先看[第 05 章的设备详情](devices.html#list-devices)。
+
+单组织账号保留 `organization_id = None`。多组织账号请从下方列表中选择本次使用的组织，把对应的 `org.id` 填入 `organization_id`。
 
 ```python
 from quantum_source_sdk import JobSubmissionConfig, ResultKind, SchedulerClient
@@ -17,8 +19,8 @@ from quantum_source_sdk import JobSubmissionConfig, ResultKind, SchedulerClient
 scheduler = SchedulerClient()
 
 for item in scheduler.management.list_backend_classes(limit=50).backend_classes:
-    if str(item.status).lower() == "online":
-        print(item.short_code, "|", item.name, "| hardware:", item.is_hardware)
+    if str(item.status).lower() == "online" and item.accepting_jobs is not False:
+        print(item.short_code, item.name, "| 格式", item.supported_formats, "| 比特数", item.num_qubits, "| 真机", item.is_hardware)
 
 for org in scheduler.management.list_user_organizations(limit=20).organizations:
     print("org_id:", org.id, "|", org.name)
@@ -26,11 +28,11 @@ for org in scheduler.management.list_user_organizations(limit=20).organizations:
 
 ## 2. 准备线路并查看报价（不扣费）
 
-从上一步的列表中选择一台**在线真机或云模拟器**，把它的 `short_code` 填入 `backend_id`。本例线路（Bell线路）带有测量指令，请选择支持测量的设备。选用模拟器时，可先看[哪些模式支持测量](devices.html#sim-modes)。
+把上一步选定的设备短码填入 `backend_id`，多组织账号再填入目标组织的 `org.id`。运行下方代码会为这条 Bell 线路生成报价并取得 `submission_id`，确认前不扣费。选用模拟器时，可先看[哪些模式支持测量](devices.html#sim-modes)。
 
 ```python
 backend_id = "<online_short_code>"
-organization_id = None  # 多组织账号请填入目标 org_id 字符串
+organization_id = None  # 多组织账号填入上一步打印的 org.id
 
 qasm = b"""OPENQASM 2.0;
 include "qelib1.inc";

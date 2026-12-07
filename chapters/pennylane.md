@@ -26,8 +26,8 @@ from quantum_source_sdk import SchedulerClient
 scheduler = SchedulerClient(currency="OPEN")
 
 for item in scheduler.management.list_backend_classes(limit=50).backend_classes:
-    if item.is_hardware and item.status.lower() == "online":
-        print(item.short_code, "|", item.name, "| qubits:", item.num_qubits)
+    if item.is_hardware and str(item.status).lower() == "online" and item.accepting_jobs is not False:
+        print(item.short_code, item.name, "| 格式", item.supported_formats, "| 比特数", item.num_qubits)
 ```
 
 将下方 `<hardware_short_code>` 替换为你选中的在线真机短码。单组织账号保留 `organization_id = None`；多组织账号请先[查询目标组织的编号](submission.html#wallet)，填入对应的 `org_id`。

@@ -16,6 +16,17 @@ for org in scheduler.management.list_user_organizations(limit=20).organizations:
 
 **钱包决定使用哪笔余额。** 每个组织的 `OPEN` 和 `FULL` 钱包独立结算，余额不自动互转。默认使用 `OPEN`。使用 `FULL` 时，将上面的 `currency` 改成 `"FULL"`，重新创建客户端后再获取报价。
 
+确认报价前，也可以先用代码查询指定组织的可用余额与预占余额（余额不足时确认提交会返回 `HTTP 402`）：
+
+```python
+# 将 <org_id> 替换为上一步查到的组织 id
+balance = scheduler.management.get_credit_balance("<org_id>")
+for w in balance.wallets:
+    print(w.currency, "| 可用:", w.available, "| 预占:", w.reserved)
+```
+
+若接续[第 05 章](devices.html)已构造的物理选位或模拟器配置，跳过下方默认 `config` 与 `qasm`，直接将对应配置和线路变量传给 `prepare_submission` 即可。
+
 ```python
 from quantum_source_sdk import JobSubmissionConfig
 

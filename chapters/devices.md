@@ -12,11 +12,13 @@ from quantum_source_sdk import JobSubmissionConfig, SchedulerClient
 scheduler = SchedulerClient()
 page = scheduler.management.list_backend_classes(limit=50)
 for item in page.backend_classes:
-    if item.status.lower() == "online":
-        print(item.short_code, item.name, item.is_hardware, item.supported_formats)
+    if str(item.status).lower() == "online" and item.accepting_jobs is not False:
+        print(item.short_code, item.name, "| 格式", item.supported_formats, "| 比特数", item.num_qubits, "| 真机", item.is_hardware)
 ```
 
-`short_code` 是提交时填写的设备短码。`is_hardware` 为 `True` 表示真机，为 `False` 表示模拟器。`supported_formats` 列出可提交的线路格式。
+列表排除了明确暂停接单的设备。`accepting_jobs` 为 `None` 时，接单状态未知。提交前请核对报价。
+
+原样复制设备短码 `short_code`。`is_hardware` 区分真机和模拟器，`supported_formats` 列出输入格式，`num_qubits` 是设备的比特总数。固定选位时另查[当前可用的比特](qubit-picking.html#check-qubits)。
 
 ### 1.2 查看单台设备的可调参数
 
@@ -38,9 +40,15 @@ pprint(compiler_configuration_schema(resource, include_execution_paths=True))
 
 ### 1.3 真机可以调整哪些选项
 
-本源悟空系列真机可配置**比特映射、线路优化、读出误差修正和串扰噪声抑制**。本源光量子真机只提供前两项。请以当前设备返回的可用选项为准。
+| 厂商及设备系列 | 比特映射 | 线路优化 | 读出修正 | 串扰抑制 |
+| --- | --- | --- | --- | --- |
+| 本源悟空系列真机 | ✓ | ✓ | ✓ | ✓ |
+| 本源光量子真机 | ✓ | ✓ | 不开放 | 不开放 |
+| 中电信天衍 | — | — | — | — |
+| …… | … | … | … | … |
+| 其他厂商 | — | — | — | — |
 
-同时调整多个选项时，请先查看[第 13 章的取值和组合限制](qubit-picking.html#hardware-options)。
+✓ 表示该系列提供此选项，— 表示本版手册暂未核实。可用选项和取值以当前设备返回的配置为准。[第 13 章](qubit-picking.html#hardware-options)介绍查询方法和本源悟空的四项配置。
 
 ## 2. 不同设备支持哪些计算结果 {#sim-modes}
 
@@ -53,13 +61,13 @@ pprint(compiler_configuration_schema(resource, include_execution_paths=True))
 | 部分振幅模拟 | 不允许 | 多个指定基态的复数振幅 `amplitudes` | — |
 | 单振幅模拟 | 不允许 | 单个指定基态的复数振幅 `amplitudes` | — |
 
-上表列出 QuantumFerry Core SDK 当前普通线路任务支持的结果类型。真机任务以测量计数为主要结果，部分设备还会返回测量分布。开启读出误差修正后，可进一步读取修正分布。具体读取方法见[第 07 章](results.html#read-results)（模拟器的设备短码与配置见本页[第 4 节](#sim-config)）。
+上表列出 QuantumFerry Core SDK 当前普通线路任务支持的结果类型。真机任务以测量计数为主要结果，部分设备还会返回测量分布。设备支持读出误差修正，且本次任务返回有效修正分布时，才能读取对应结果；已验证的设备和读取方法见[第 07 章](results.html#read-results)（模拟器的设备短码与配置见本页[第 4 节](#sim-config)）。
 
 ## 3. 真机如何分配比特
 
-### 3.1 由平台自动选择逻辑比特
+### 3.1 由平台自动选择逻辑比特 {#logical-qubits}
 
-一般使用逻辑比特即可。以下示例在支持读出误差修正的本源真机上开启修正。如果设备没有提供 `amend_flag`，请删去这一项。
+一般使用逻辑比特即可。逻辑线路由平台决定用哪几个物理比特，因此映射保持开启（`mapping=True`，也可沿用默认），不要显式设为 `False`。以下示例在支持读出误差修正的本源真机上开启修正。如果设备没有提供 `amend_flag`，请删去这一项。
 
 ```python
 logical_config = JobSubmissionConfig(
@@ -79,25 +87,27 @@ logical_config = JobSubmissionConfig(
 
 ### 3.2 自己指定物理比特 {#physical-qubits}
 
-先通过 `get_capabilities(backend_id, scheduler=scheduler)` 查看芯片当前在线的物理比特与直连耦合边（选位思路见[第 13 章](qubit-picking.html)），再挑一对在线直连比特，使用 OpenQASM 3 的 `$0`、`$1` 语法编写线路，并关闭重映射和优化：
+已选好物理比特时，在 OpenQASM 3 中用 `$编号` 指定。下例在第一个比特上执行 H 门，再从第一个比特向第二个比特执行 CX 门。
+
+先按[第 13 章](qubit-picking.html#check-qubits)确认设备支持固定选位和 OpenQASM 3，并核对两个比特是否可用、门和方向是否匹配。无法确认时，请用[自动选位](#logical-qubits)。
 
 ```python
-from quantum_source_sdk.backends import get_capabilities
+# 输入已核对的两个编号，例如 2,5
+try:
+    q0, q1 = map(int, input("物理比特编号（逗号分隔）：").split(","))
+except ValueError:
+    raise ValueError("请输入两个整数，例如 2,5。") from None
+if min(q0, q1) < 0 or q0 == q1:
+    raise ValueError("请输入两个不同的非负编号。")
 
-caps = get_capabilities(backend_id, scheduler=scheduler)
-print("可用物理比特:", caps.available_qubits)
-print("直连耦合边示例:", caps.topology.coupling_map[:10])
-```
-
-```python
-physical_qasm = b"""OPENQASM 3.0;
+physical_qasm = f"""OPENQASM 3.0;
 include "stdgates.inc";
 bit[2] c;
-h $0;
-cx $0, $1;
-c[0] = measure $0;
-c[1] = measure $1;
-"""
+h ${q0};
+cx ${q0}, ${q1};
+c[0] = measure ${q0};
+c[1] = measure ${q1};
+""".encode("utf-8")
 
 physical_config = JobSubmissionConfig(
     backend_class_id=backend_id,
@@ -115,7 +125,9 @@ physical_config = JobSubmissionConfig(
 
 ## 4. 云模拟器怎么配置 {#sim-config}
 
-[本源量子云](https://qcloud.originqc.com.cn/zh/services)列出了四种模拟机。写代码时要区分两个字段。`backend_class_id` 选择设备，`configuration_data["simulator"]["task_type"]` 指定这次要执行的模拟任务。
+先用 `list_backend_classes` 筛选 `is_hardware=False` 的在线云模拟器，再通过 `compiler_configuration_schema` 查看该设备支持的配置字段。不同厂商的模拟模式与参数以账号目录和能力返回为准。
+
+以下以当前已接入的[本源量子云](https://qcloud.originqc.com.cn/zh/services)四种模拟机为例。写代码时区分两个字段：`backend_class_id` 选择设备，`configuration_data["simulator"]["task_type"]` 指定这次要执行的模拟任务。
 
 | 模拟任务 | 设备短码 | 任务类型 |
 | --- | --- | --- |
@@ -124,7 +136,7 @@ physical_config = JobSubmissionConfig(
 | 部分振幅 | `origin:partial_amplitude` | `partial_amplitude` |
 | 单振幅 | `origin:single_amplitude` | `single_amplitude` |
 
-短码中的 `origin:` 是 QuantumFerry 的平台前缀，后半段是[本源后端名称](https://qcloud.originqc.com.cn/document/pyqpanda3-docs/zh/tutorial/quantum-cloud-user-guide)。实际可用设备以账号查到的在线列表为准。
+这些示例使用本源设备，`origin:` 是设备短码中的厂商标识。请原样复制目录返回的 `short_code`。
 
 ### 4.1 全振幅模拟
 
@@ -199,5 +211,5 @@ single_config = JobSubmissionConfig(
 
 - [06 报价与提交](submission.html)　把选好的配置和对应线路传给 `prepare_submission` 获取报价，核对后再确认。
 - [07 查询与结果](results.html)　按提交编号或任务编号查询进度并读取计数、概率或复数振幅。
-- [13 真机选位与配置](qubit-picking.html#hardware-options)　查看真机四项配置的详细作用、组合限制与实测对比。
+- [13 真机选位与配置](qubit-picking.html#hardware-options)　查看本源悟空的四项配置、组合限制与实测对比。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_devices.ipynb)

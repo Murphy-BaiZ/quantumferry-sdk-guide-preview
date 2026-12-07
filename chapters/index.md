@@ -1,16 +1,16 @@
 # QuantumFerry SDK 概览
 
-QuantumFerry Python SDK 用于在本地脚本或 Jupyter Notebook 中连接量子计算平台，将量子线路提交到**真实量子芯片**或**云端模拟器**执行并取回结果。首次在本机使用请先完成[安装与认证](setup.html)。
+QuantumFerry 让你用同一套 Python 工具，把量子线路交给不同厂商的真机或云模拟器运行。先选择账号可用的设备，查看报价，再决定是否提交。
+
+首次使用请先完成[安装与认证](setup.html)。
 
 ## 1. 按手头代码选择入口 {#entry}
 
-无需从头通读整本手册——根据你正在编写的量子程序格式，直接进入对应的起步章节：
-
-| 你现在写什么代码 | 起步页 | 核心调用主线 |
-| --- | --- | --- |
-| **OpenQASM 2.0 / 3.0**<br>文本或文件 | [03 快速开始](quickstart.html) · [04 Core 完整示例](core-basics.html) | 用 `SchedulerClient` 连接平台，调用 `prepare_submission()` 查看报价，`confirm()` 确认执行，`download_job_result()` 读取结果。 |
-| **Qiskit**<br>`QuantumCircuit` 或观测量 | [08 使用 Qiskit](qiskit.html) · [09 采样与期望值](qiskit-primitives.html) | 用 `QuantumSourceService` 选择设备。运行线路用 `Backend`，采样用 `Sampler`，算期望值用 `Estimator`；统一经 `prepare()` 看报价、`confirm()` 执行、`job.result()` 取结果。 |
-| **PennyLane**<br>`QNode` | [11 使用 PennyLane](pennylane.html) · [12 测量与参数扫描](pennylane-measurements.html) | 用 `qml.device()` 创建设备，`dev.prepare()` 查看报价，`confirm()` 提交，`job.result()` 读取测量结果。 |
+| 你用什么 | 从哪开始 |
+| --- | --- |
+| OpenQASM 2 或 3 文本、文件 | [03 快速开始](quickstart.html) · [04 Core 完整示例](core-basics.html) |
+| Qiskit | [08 使用 Qiskit](qiskit.html) · [09 采样与期望值](qiskit-primitives.html) |
+| PennyLane | [11 使用 PennyLane](pennylane.html) · [12 测量与参数扫描](pennylane-measurements.html) |
 
 ## 2. 一次实验怎样完成 {#flow}
 
@@ -26,4 +26,5 @@ QuantumFerry Python SDK 用于在本地脚本或 Jupyter Notebook 中连接量�
 
 - [02 安装与认证](setup.html)　完成 Python `3.12` 环境安装与一次密钥配置。
 - [03 快速开始](quickstart.html)　分四步跑通第一条 Bell 线路并读取计数或概率。
+- [15 API 速查参考](api-reference.html)　按 Core、Qiskit、PennyLane 快速检索常用类、方法与默认参数。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_index.ipynb)

@@ -14,6 +14,7 @@
     "pennylane-measurements.md",
     "qubit-picking.md",
     "troubleshooting.md",
+    "api-reference.md",
     "release-notes.md"
   ],
   "meta": [
@@ -88,8 +89,13 @@
       "group": "参考与更新"
     },
     {
+      "file": "api-reference.md",
+      "label": "15 API 速查参考",
+      "group": "参考与更新"
+    },
+    {
       "file": "release-notes.md",
-      "label": "15 版本更新说明",
+      "label": "16 版本更新说明",
       "group": "参考与更新"
     }
   ],
@@ -104,6 +110,7 @@
     "capabilities-qiskit.md": "qiskit-config.md",
     "capabilities-pennylane.md": "qubit-picking.md",
     "pennylane-config.md": "qubit-picking.md",
-    "low-level.md": "troubleshooting.md"
+    "low-level.md": "troubleshooting.md",
+    "api.md": "api-reference.md"
   }
 }

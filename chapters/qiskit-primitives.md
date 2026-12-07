@@ -50,6 +50,7 @@ else:
 ```
 
 - `meas` 是 `measure_all()` 默认创建的经典寄存器名；若你的线路使用自定义寄存器（如 `ClassicalRegister(2, "c")`），改为 `.data.c.get_counts()`。
+- **多参数点逐点读取**：单个 PUB 传入多组参数值（如 `[(qc_param, [[0.0], [1.57]])]`）时，直接调用无索引的 `get_counts()` 会把所有参数点的采样次数合并在一起；请先取 `bits = sampler_result[0].data.meas`，再用 `bits.get_counts(0)`、`bits.get_counts(1)` 分别读取每个参数点的计数。传入多个 PUB 时，先用 `sampler_result[i]` 选择对应线路。
 - 本源真机开启[读出修正](qubit-picking.html#hardware-options)后，Sampler 的 `get_counts()` 仍返回原始整数计数。
 
 ## 2. 用 Estimator 计算期望值 {#estimator}
@@ -82,6 +83,7 @@ else:
 ```
 
 - 一次传入多个观测量时，`data.evs` 和 `data.stds` 按观测量的输入顺序排列。
+- **`precision` 与采样预算**：每组观测量的采样次数按 `ceil(1 / precision²)` 估算（例如 `precision=0.1` 约每组 100 次，`precision=0.05` 约每组 400 次）。实际拆分的任务数还取决于参数点与测量分组，确认前请以 `prepared_est.quote` 为准，采样数不能直接等价换算为收费金额。
 - 本源真机开启[读出修正](qubit-picking.html#hardware-options)（`amend_flag=1` 或 `3`）时，Estimator 用修正分布计算 `data.evs`。此时通常无法从修正分布估计标准误差，`data.stds` 显示为 `NaN`。纯恒等观测量的标准误差为 `0`。
 
 ## 下一步

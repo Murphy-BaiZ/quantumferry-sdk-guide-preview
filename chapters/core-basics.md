@@ -18,8 +18,8 @@ scheduler = SchedulerClient(currency="OPEN")
 organization_id = None
 page = scheduler.management.list_backend_classes(limit=50)
 for device in page.backend_classes:
-    if device.is_hardware and device.status.lower() == "online":
-        print(device.short_code, device.name, device.supported_formats)
+    if device.is_hardware and str(device.status).lower() == "online" and device.accepting_jobs is not False:
+        print(device.short_code, device.name, "| 格式", device.supported_formats, "| 比特数", device.num_qubits)
 backend_id = input("输入在线真机短码：").strip()
 
 # 2. 准备线路并查看报价

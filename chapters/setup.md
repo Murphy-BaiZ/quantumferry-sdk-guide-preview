@@ -15,7 +15,7 @@
 
 在安装包所在目录打开终端。以下命令安装 Core、两个插件和系统密码箱支持，并额外安装 JupyterLab 与 ipykernel，方便运行示例 Notebook。
 
-- [下载 SDK `0.4.16+20261116.pennylanealigned` 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl) · [15 版本更新说明](release-notes.html)
+- [下载 SDK `0.4.16+20261116.pennylanealigned` 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl) · [16 版本更新说明](release-notes.html)
 
 **Windows（PowerShell）**：
 

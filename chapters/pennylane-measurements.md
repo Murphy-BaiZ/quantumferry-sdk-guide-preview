@@ -2,7 +2,7 @@
 
 修改 QNode 的 `return` 即可切换返回结果类型，也可以对同一含参线路一次扫描多组参数，或在云端模拟器上验证概率。同一页的多份报价相互独立，需要分别输入 `yes` 确认。
 
-先填入[在线真机短码](pennylane.html#device)运行下方共用连接代码（只想跑云模拟器时直接跳到[第 4 节](#simulator)）：
+**只用云模拟器**可直接运行[第 4 节](#simulator)。使用真机时，先填入[在线真机短码](pennylane.html#device)，运行下面的连接代码。第 2、3 节共用这台设备。
 
 ```python
 import pennylane as qml
@@ -34,7 +34,8 @@ dev = qml.device(
 | 观测量方差 | `return qml.var(qml.Z(0))` | 标量方差 |
 
 - **一次读取多种结果**：在 `return` 中用逗号隔开多个测量项，例如 `return qml.counts(wires=[0, 1]), qml.probs(wires=[0, 1])`，接收时按相同顺序写 `counts, probs = job.result(timeout=300)` 即可。
-- **读出修正的影响**：本源真机开启[读出修正](qubit-picking.html#hardware-options)（`amend_flag=1` 或 `3`）时，`expval` 使用修正分布计算，`counts`、`probs` 和 `sample` 仍来自原始整数计数；计算 `var` 时需关闭修正（传入 `configuration_data={"amend_flag": 0}`）。
+
+使用本源悟空系列真机时，计算 `qml.var()` 前请先关闭读出修正，具体设置见[第 13 章](qubit-picking.html#wukong-options)。
 
 ## 2. 计算观测量期望值 {#expval}
 
@@ -48,13 +49,28 @@ def circuit(theta):
     qml.CNOT(wires=[0, 1])
     return qml.expval(qml.Z(0) @ qml.Z(1))
 
+```
+
+只做参数扫描时，定义好上面的 `circuit` 后直接运行[第 3 节](#sweep)，可以跳过下面这次单独报价。
+
+```python
 tape = circuit.construct((0.5,), {})
 prepared = dev.prepare(tape)
 print("submission_ids:", prepared.submission_ids)
+print("任务数:", prepared.task_count, "总采样次数:", prepared.total_shots)
 print("quote:", prepared.quote.to_dict())
 ```
 
-核对报价后输入 `yes` 确认，直接回车跳过：
+**一次调用会产生几条任务？** 把上面 `qml.expval(...)` 中的观测量换成下表任意一项，重新构造线路并查看报价即可。下表按每条线路采样 128 次计算。
+
+| 观测量 | 如何测量 | 任务数 | 总采样次数 |
+| --- | --- | --- | --- |
+| `0.5 * qml.Z(0) + 0.5 * qml.X(1)` | 在比特 0 上测 Z，在比特 1 上测 X，可以一起测 | 1 | 128 |
+| `0.5 * qml.Z(0) + 0.5 * qml.X(0)` | 同一个比特上的 Z 和 X 不对易，需要分开测 | 2 | 256 |
+
+换用自己的线路后，确认前请查看 `prepared.task_count`、`prepared.total_shots` 和本次报价。
+
+核对报价后输入 `yes` 确认，直接回车跳过。
 
 ```python
 if input("接受报价并提交？输入 yes 确认：").strip().lower() == "yes":
@@ -64,11 +80,9 @@ else:
     print("未提交。")
 ```
 
-若观测量包含多个不对易项（例如 `0.5 * qml.Z(0) + 0.5 * qml.X(1)`），插件会自动拆成多条底层任务，确认前可通过 `prepared.task_count` 和 `prepared.total_shots` 查看实际任务数与总采样次数。
-
 ## 3. 批量运行多组参数 {#sweep}
 
-需要对同一个含参 QNode 扫描多组参数时，生成对应的 `tape` 列表后一并交给 `dev.prepare(tapes)`，整批只生成一份报价，结果按参数顺序返回：
+先运行本页的真机连接代码和[第 2 节的线路定义](#expval)，无需确认单点报价。将每组参数对应的 `tape` 组成列表交给 `dev.prepare(tapes)`。下面的三个角度各测一次 ZZ，每个角度采样 128 次，共 3 条任务、384 次采样。结果与角度顺序一致。
 
 ```python
 angles = [0.0, 0.5, 1.0]
@@ -103,12 +117,19 @@ else:
 在全振幅云模拟器上读取概率时，QNode **不加 `@qml.set_shots`** 并返回单个 `qml.probs`，同时通过 `provider_probability_shots` 指定云端执行与计费预算：
 
 ```python
+import pennylane as qml
+from quantum_source_sdk import SchedulerClient
+
+# 本例独立选择钱包和组织。复用已有连接时，将 sim_scheduler 设为已有的 scheduler。
+sim_scheduler = SchedulerClient(currency="OPEN")  # 使用 FULL 钱包时改为 "FULL"
+sim_org_id = None  # 多组织账号请填入目标组织编号
+
 sim = qml.device(
     "quantum_source.device",
     wires=2,
     backend="origin:full_amplitude",
-    scheduler=scheduler,
-    organization_id=organization_id,
+    scheduler=sim_scheduler,
+    organization_id=sim_org_id,
     provider_probability_shots=128,
     auto_approve_quote=False,
 )

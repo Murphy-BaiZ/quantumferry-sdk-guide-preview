@@ -69,26 +69,29 @@ else:
 
 ### 3.2 读取测量次数
 
-批量提交时，逐条检查线路状态。如果每条线路都已建单或处于 `queued`、`submitting` 状态，SDK 就会返回任务对象，可以调用 `.result()` 等待，无需先拿到本源任务号。结果要等计算完成后才能读到。若返回 `PreparedSubmissionReceipt`，请用 `prepared.recover()` 查询原提交。
-
-`timeout=300` 表示在本地最多等待 300 秒。任务完成后用 `get_counts()` 读取计数。
+批量提交时，逐条检查线路状态。每条线路都已建单或处于 `queued`、`submitting` 状态时，SDK 就会返回任务对象，不必等厂商返回任务编号即可调用 `.result(timeout=300)` 等待（本地最多等待 300 秒）。若确认后只收到提交回执 `PreparedSubmissionReceipt`，先用 `prepared.recover()` 查询原提交。
 
 ```python
 if isinstance(job, PreparedSubmissionReceipt):
-    print("仅收到提交回执，请用 prepared.recover() 查询原提交。")
+    job = prepared.recover()
+
+if isinstance(job, PreparedSubmissionReceipt):
+    print("仍是提交回执，请保留原提交编号，稍后查询，不要重复提交。")
+    print("submission_ids:", [item.preparation.id for item in prepared.submissions])
 elif job is not None:
     result = job.result(timeout=300)
     print("Counts:", result.get_counts())
 ```
 
-在 `origin:WK_C180` 真机（`shots=128`）上的典型输出形如：`Counts: {'00': 64, '01': 5, '10': 3, '11': 56}`。
+若 `recover()` 抛出平台异常，保留原提交编号并按[第 14 章](troubleshooting.html#12-qiskit-插件恢复与排队取消写法)处理，不要循环重试，也不要再次 `confirm()`。
 
-本源真机开启[读出修正](qubit-picking.html#hardware-options)后，`get_counts()` 仍返回原始整数计数。如需读取同一任务的修正分布，见[第 13 章的 `job.provider_outputs()` 用法](qubit-picking.html)。
+以 `origin:WK_C180` 真机（`shots=128`）为例，典型输出形如：`Counts: {'00': 64, '01': 5, '10': 3, '11': 56}`。
+
+`get_counts()` 始终返回原始整数计数；若所选真机开启了误差缓解（如读出修正），需同时查看修正分布时，见[第 13 章的 `job.provider_outputs()` 示例](qubit-picking.html#corrected-read)。
 
 ### 3.3 超时或只拿到回执怎么办 {#recover}
 
-- **等待超时**：原任务仍在云端运行，稍后对**同一个 `job`** 再次调用 `job.result(timeout=300)` 即可。
-- **只收到回执**：若 `confirm()` 返回 `PreparedSubmissionReceipt`，调用只读方法 `prepared.recover()` 查询原提交（完整恢复代码见 [14 常见问题](troubleshooting.html)）。
+请用原任务或提交编号继续查询，不要重复提交。批次状态、查询异常和重启后的处理方法见[第 14 章](troubleshooting.html#12-qiskit-插件恢复与排队取消写法)。
 
 ## 下一步
 
