@@ -15,7 +15,7 @@
 
 在安装包所在目录打开终端。以下命令安装 Core、两个插件和系统密码箱支持，并额外安装 JupyterLab 与 ipykernel，方便运行示例 Notebook。
 
-- [下载 SDK `0.4.16+20261116.pennylanealigned` 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl) · [16 版本更新说明](release-notes.html)
+- [下载 SDK `0.4.16+20261116.pennylanealigned` 安装包（.whl）](sdk/quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3-none-any.whl) · [15 版本更新说明](release-notes.html)
 
 **Windows（PowerShell）**：
 
@@ -45,7 +45,7 @@ python -m pip install "./quantum_source_sdk-0.4.16+20261116.pennylanealigned-py3
 
 使用系统密码箱时加上 `secure`，例如 `[pennylane,secure]` 或 `[secure]`。不用 Notebook 可以省略命令末尾的 `jupyterlab ipykernel`。
 
-## 2. 获取密钥并配置环境变量
+## 2. 获取密钥并配置环境变量 {#env-vars}
 
 1. 登录平台网页端，进入左侧 **SDK Keys** 页面点击 **创建 SDK Key**，下载密钥文件 `quant-source-<client_id>.json`（每个账号最多保留 2 把有效密钥）。将文件存到用户主目录下的 `.quantum_source` 文件夹。下文示例将它重命名为 `quant-source-key.json`，保留原名时请把路径中的文件名换成实际下载的文件名。
 2. 将平台 API 地址 `QUANTUM_SOURCE_API_URL` 与密钥文件路径 `QUANTUM_SOURCE_SDK_KEY` 写入当前用户环境变量：

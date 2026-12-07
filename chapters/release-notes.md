@@ -35,5 +35,5 @@
 ## 下一步
 
 - [02 安装与认证](setup.html)　下载配套 `.whl` 安装包并验证本地版本。
-- [15 常见问题](troubleshooting.html)　查看超时恢复与常见报错排查速查。
+- [14 常见问题](troubleshooting.html)　查看超时恢复与常见报错排查速查。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_release_notes.ipynb)

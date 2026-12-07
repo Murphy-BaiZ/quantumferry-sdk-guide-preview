@@ -87,5 +87,5 @@ else:
 ## 下一步
 
 - [10 映射与编译](qiskit-config.html)　指定芯片物理比特，或调整真机编译与读出修正选项。
-- [15 常见问题](troubleshooting.html)　遇到等待超时或收到回执时，凭已保存的 `submission_ids` 找回原任务。
+- [14 常见问题](troubleshooting.html)　遇到等待超时或收到回执时，凭已保存的 `submission_ids` 找回原任务。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_qiskit_primitives.ipynb)

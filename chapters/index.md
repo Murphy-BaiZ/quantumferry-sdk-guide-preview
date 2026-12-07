@@ -10,7 +10,7 @@ QuantumFerry Python SDK 用于在本地脚本或 Jupyter Notebook 中连接量�
 | --- | --- | --- |
 | **OpenQASM 2.0 / 3.0**<br>文本或文件 | [03 快速开始](quickstart.html) · [04 Core 完整示例](core-basics.html) | 用 `SchedulerClient` 连接平台，调用 `prepare_submission()` 查看报价，`confirm()` 确认执行，`download_job_result()` 读取结果。 |
 | **Qiskit**<br>`QuantumCircuit` 或观测量 | [08 使用 Qiskit](qiskit.html) · [09 采样与期望值](qiskit-primitives.html) | 用 `QuantumSourceService` 选择设备。运行线路用 `Backend`，采样用 `Sampler`，算期望值用 `Estimator`；统一经 `prepare()` 看报价、`confirm()` 执行、`job.result()` 取结果。 |
-| **PennyLane**<br>`QNode` | [11 使用 PennyLane](pennylane.html) · [12 测量与参数扫描](pennylane-measurements.html) · [13 配置与选位](pennylane-config.html) | 用 `qml.device()` 创建设备，`dev.prepare()` 查看报价，`confirm()` 提交，`job.result()` 读取测量结果。 |
+| **PennyLane**<br>`QNode` | [11 使用 PennyLane](pennylane.html) · [12 测量与参数扫描](pennylane-measurements.html) | 用 `qml.device()` 创建设备，`dev.prepare()` 查看报价，`confirm()` 提交，`job.result()` 读取测量结果。 |
 
 ## 2. 一次实验怎样完成 {#flow}
 

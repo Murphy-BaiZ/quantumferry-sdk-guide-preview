@@ -12,7 +12,7 @@
 
 ## 2. 连接服务并选择真机 {#devices}
 
-本页默认使用环境变量。使用其他认证方式时，先按[第 02 章第 4.4 节](setup.html#reuse-connection)复用已有连接。
+下方代码默认读取[第 02 章配置的两个环境变量](setup.html#env-vars)：平台地址 `QUANTUM_SOURCE_API_URL` 与密钥文件路径 `QUANTUM_SOURCE_SDK_KEY`。若使用系统密码箱或手动传入密钥，先按[第 02 章第 4.4 节](setup.html#reuse-connection)复用已有连接。
 
 先通过 `service.backends(online=True)` 列出当前在线的量子真机，选定目标真机的 `short_code`（若希望先在云端模拟器上验证 Qiskit 线路的理想概率，见 [10 映射与编译 · 在云模拟器上计算概率](qiskit-config.html#cloud-sim)）：
 
@@ -83,12 +83,12 @@ elif job is not None:
 
 在 `origin:WK_C180` 真机（`shots=128`）上的典型输出形如：`Counts: {'00': 64, '01': 5, '10': 3, '11': 56}`。
 
-本源真机开启[读出修正](qubit-picking.html#hardware-options)后，`get_counts()` 仍返回原始整数计数。如需读取同一任务的修正分布，见[第 14 章的 `job.provider_outputs()` 用法](qubit-picking.html)。
+本源真机开启[读出修正](qubit-picking.html#hardware-options)后，`get_counts()` 仍返回原始整数计数。如需读取同一任务的修正分布，见[第 13 章的 `job.provider_outputs()` 用法](qubit-picking.html)。
 
 ### 3.3 超时或只拿到回执怎么办 {#recover}
 
 - **等待超时**：原任务仍在云端运行，稍后对**同一个 `job`** 再次调用 `job.result(timeout=300)` 即可。
-- **只收到回执**：若 `confirm()` 返回 `PreparedSubmissionReceipt`，调用只读方法 `prepared.recover()` 查询原提交（完整恢复代码见 [15 常见问题](troubleshooting.html)）。
+- **只收到回执**：若 `confirm()` 返回 `PreparedSubmissionReceipt`，调用只读方法 `prepared.recover()` 查询原提交（完整恢复代码见 [14 常见问题](troubleshooting.html)）。
 
 ## 下一步
 

@@ -69,7 +69,7 @@ print(result.result_kind)
 | 读出修正分布 | `result.get_corrected_distribution()` | 已开启读出修正，且设备返回有效分布 |
 | 模拟器测量概率 | `result.primary_value` | `result.result_kind` 为 `probabilities` |
 
-本源超导真机可用 `amend_flag=1` 或 `3` 开启读出修正。修正后的权重可能略小于零，实测对比见[第 14 章](qubit-picking.html)。
+本源超导真机可用 `amend_flag=1` 或 `3` 开启读出修正。修正后的权重可能略小于零，实测对比见[第 13 章](qubit-picking.html)。
 
 遇到 `ResultChannelUnavailableError` 时，改用当前结果支持的读法即可。例如，全振幅或含噪模拟器返回概率时，直接读 `result.primary_value`，无需调用 `get_counts()`。
 
@@ -92,6 +92,6 @@ for item in scheduler.list_jobs(organization_id=None, limit=10).jobs:
 ## 下一步
 
 - [08 使用 Qiskit](qiskit.html)　使用 Qiskit 构造线路、批量采样或计算期望值。
-- [14 量子态层析与保真度](qubit-picking.html#tomography)　了解测量计数与量子态保真度的区别。
-- [15 常见问题](troubleshooting.html)　排查常见报错与查看底层五步提交接口参考。
+- [13 量子态层析与保真度](qubit-picking.html#tomography)　了解测量计数与量子态保真度的区别。
+- [14 常见问题](troubleshooting.html)　排查常见报错与查看底层五步提交接口参考。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_results.ipynb)

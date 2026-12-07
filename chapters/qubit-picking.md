@@ -1,14 +1,18 @@
 # 真机选位与配置
 
-默认自动选位时，可直接查看[四项真机配置](#hardware-options)。想了解如何评估制备出的量子态，可查看[量子态层析与保真度](#tomography)。前两节使用 Qiskit，Core 的写法见[设备与配置](devices.html)。
+默认自动选位时，可直接查看[四项真机配置](#hardware-options)。想了解如何评估制备出的量子态，可查看[量子态层析与保真度](#tomography)。本章统一说明 Core、Qiskit 和 PennyLane 在超导真机上的选位与配置思路。
 
-## 1. 固定物理比特前先检查哪三件事
+## 1. 固定物理比特前先检查什么 {#check-qubits}
 
-在超导量子芯片上手动指定 `physical_qubits` 前，先查询芯片信息，再在本地比较编译结果。以下步骤不会提交计算任务。
+无论使用 Core、Qiskit 还是 PennyLane，手动固定物理比特前都按同一思路核对芯片状态（以下步骤在本地运行，不提交任务、不扣费）：
 
-1. **当前在线比特（`available_qubits`）**：剔除维护或离线比特。
-2. **直连双比特耦合边（`backend.target`）**：两比特门优先使用直接相连的比特，减少为满足连接限制而插入的额外操作。
-3. **本地转译门深对比（`backend.transpile`）**：对多组候选耦合边在本地预转译，优先选择转译后门深（`depth()`）更浅、双比特门数更少的组合。
+1. **当前在线比特（`available_qubits`）**：所选物理编号必须都在当前在线列表中，避开维护或离线比特。
+2. **门作用的连接关系（`coupling_map`）**：双比特门应落在直接相连的物理比特对上。
+3. **是否支持跨比特路由与门分解**：
+   - **Qiskit** 可先调 `backend.transpile(qc, physical_qubits=...)` 在本地自动分解并对比不同候选比特对的转译门深（`depth()`）。
+   - **Core（物理 OpenQASM 3）与 PennyLane** 在固定物理比特时会关闭云端映射与优化（`mapping=False, optimization=False`），**不会自动跨非相邻比特插入路由**。若线路包含三比特门（如 `Toffoli`）或跨非相邻比特的操作，建议直接使用默认的自动选位（Core 物理写法见[第 05 章](devices.html#physical-qubits)）。
+
+### 1.1 Qiskit：筛选直连比特对并本地对比门深
 
 ```python
 from qiskit import QuantumCircuit
@@ -38,6 +42,51 @@ for pair in coupled_pairs[:3]:
     print("Pair", pair, "-> depth:", isa_qc.depth(), "| ops:", dict(isa_qc.count_ops()))
 ```
 
+### 1.2 PennyLane：查询在线直连比特并固定选位 {#pennylane-physical}
+
+在 PennyLane 中，通过 `dev.provider_capabilities` 读取在线物理比特与直连耦合边，再将选定的物理编号列表传给 `dev.prepare(tape, physical_qubits=[q0, q1])`（或按标签传入字典 `initial_layout={0: q0, 1: q1}`）：
+
+```python
+import pennylane as qml
+from quantum_source_sdk import SchedulerClient
+
+scheduler = SchedulerClient(currency="OPEN")
+pl_dev = qml.device(
+    "quantum_source.device",
+    wires=2,
+    backend="<hardware_short_code>",
+    scheduler=scheduler,
+    organization_id=organization_id,
+    auto_approve_quote=False,
+)
+
+caps = pl_dev.provider_capabilities
+online = set(caps.available_qubits)
+pl_pairs = [edge for edge in caps.topology.coupling_map if set(edge).issubset(online)]
+if not (caps.supports_execution_path("physical") and pl_pairs):
+    raise ValueError("当前设备未开放固定物理选位或无可用直连比特对。")
+
+q0, q1 = pl_pairs[0]
+print("Selected physical pair:", (q0, q1))
+
+@qml.set_shots(128)
+@qml.qnode(pl_dev, diff_method=None)
+def phys_circuit():
+    qml.Hadamard(wires=0)
+    qml.CZ(wires=[0, 1])
+    return qml.counts(wires=[0, 1])
+
+phys_prepared = pl_dev.prepare(phys_circuit.construct((), {}), physical_qubits=[q0, q1])
+print("submission_ids:", phys_prepared.submission_ids)
+print("quote:", phys_prepared.quote.to_dict())
+
+if input("接受 PennyLane 固定选位报价并提交？输入 yes 确认：").strip().lower() == "yes":
+    phys_job = phys_prepared.confirm()
+    print("Counts:", phys_job.result(timeout=300))
+else:
+    print("未提交。")
+```
+
 ## 2. 真机配置实测记录与现象解读
 
 以下为同一条 2 比特 Bell 线路在 `origin:WK_C180` 超导真机（`shots=128`）上的实测记录，展示**自动选位**、**手动固定物理对**与**开启读数误差修正**三者的实际输出差异：
@@ -53,7 +102,7 @@ for pair in coupled_pairs[:3]:
 
 这两次实验的选位和修正设置都发生了变化。仅凭这组结果，无法判断差异是否由选位引起。若要比较两组物理比特，建议保持线路、采样次数和其他设置一致，重复运行后再比较。
 
-### 同一次运行的计数与修正分布
+### 同一次运行的计数与修正分布 {#corrected-read}
 
 下面这次实验启用自动映射、优化和串扰噪声抑制，读出修正设为 3。
 
@@ -64,7 +113,7 @@ for pair in coupled_pairs[:3]:
 
 原始计数中，01 和 10 共出现 10 次，占 128 次采样的 7.8%。修正后这两项的权重之和约为 2.5%。这两个数字来自同一次任务的不同输出，不能据此推断其他线路上的修正效果。
 
-需要同时读取原始整数计数与本源读数修正分布（`amend_flag=1` 或 `3`）时，调用 `job.provider_outputs(...)` 解析：
+需要同时读取原始整数计数与本源读出修正分布（`amend_flag=1` 或 `3`）时，在 Qiskit 中调用 `job.provider_outputs(...)` 解析（PennyLane 中可直接调 `job.platform_results(timeout=300)[0].get_corrected_distribution()`，Core 中见[第 07 章](results.html#read-results)）：
 
 ```python
 from quantum_source_sdk import UnifiedResult
@@ -97,7 +146,15 @@ else:
 
 ## 3. 真机的四项配置 {#hardware-options}
 
-在 Core、Qiskit 和 PennyLane 中，这四项都写入 `configuration_data`。以下默认值适用于本源悟空系列的逻辑线路。换设备后请先核对[Core 设备能力](devices.html)、[Qiskit 设备能力](qiskit-config.html)或 [PennyLane 设备能力](pennylane-config.html#config)。
+在 Core、Qiskit 和 PennyLane 中，真机专属选项都写入 `configuration_data` 字典：
+
+| 使用入口 | 查看当前真机支持哪些字段 | 在哪里传入 `configuration_data` |
+| --- | --- | --- |
+| **Core SDK** | `scheduler.get_backend_class(id).configuration_schema` | `JobSubmissionConfig(..., configuration_data={...})` |
+| **Qiskit** | `backend.configuration_schema` | `backend.prepare(..., configuration_data={...})`（或 `sampler` / `estimator`） |
+| **PennyLane** | `scheduler.get_backend_class(id).configuration_schema` | `qml.device(..., configuration_data={...})` 或单批 `dev.prepare(tape, configuration_data={...})` |
+
+以下默认值适用于本源悟空系列的逻辑线路，换设备后请以查询到的 `configuration_schema` 为准。
 
 ### 比特映射
 
@@ -142,6 +199,6 @@ else:
 
 - [05 设备与配置](devices.html)　查看 Core SDK 中的真机与云模拟器配置写法。
 - [10 映射与编译](qiskit-config.html)　返回 Qiskit 日常选位与云模拟器衔接示例。
-- [13 配置与选位（PennyLane）](pennylane-config.html)　查看 PennyLane 中的物理选位与云模拟器衔接示例。
-- [15 常见问题](troubleshooting.html)　查看超时恢复与常见报错速查表。
+- [12 测量与参数扫描](pennylane-measurements.html)　返回 PennyLane 期望值、参数扫描与云模拟器示例。
+- [14 常见问题](troubleshooting.html)　查看超时恢复与常见报错速查表。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_qubit_picking.ipynb)

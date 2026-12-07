@@ -7,7 +7,7 @@
 
 ## 1. 查看在线设备并选择目标
 
-本页默认使用环境变量。使用其他认证方式时，先按[第 02 章第 4.4 节](setup.html#reuse-connection)复用已有连接。
+下方代码默认读取[第 02 章配置的两个环境变量](setup.html#env-vars)：平台地址 `QUANTUM_SOURCE_API_URL` 与密钥文件路径 `QUANTUM_SOURCE_SDK_KEY`。若使用系统密码箱或手动传入密钥，先按[第 02 章第 4.4 节](setup.html#reuse-connection)复用已有连接。
 
 记下在线设备的 `short_code`。如果账号属于多个组织，还要记下本次使用的 `org_id`。
 

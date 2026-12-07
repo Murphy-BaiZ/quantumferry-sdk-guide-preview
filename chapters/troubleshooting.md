@@ -104,5 +104,5 @@ Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.r
 
 ## 下一步
 
-- [16 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
+- [15 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_troubleshooting.ipynb)
