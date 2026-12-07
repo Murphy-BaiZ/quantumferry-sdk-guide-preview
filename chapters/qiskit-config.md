@@ -32,7 +32,7 @@ pprint(backend.configuration_schema)
 | `amend_flag` | `0` / `1` / `3` | 本源真机读数误差修正模式（`0` 关闭，`1` / `3` 开启修正分布） |
 | `use_cz_pattern` | `True` / `False` | 是否请求开启本源串扰噪声抑制 |
 
-例如，想比较自动映射和固定选位的结果，先看[第 13 章的实测对照](qubit-picking.html)。如果还要开启读出修正或串扰抑制，先核对[四项设置的取值和组合限制](qubit-picking.html#hardware-options)。
+例如，想比较自动映射和固定选位的结果，先看[第 14 章的实测对照](qubit-picking.html)。如果还要开启读出修正或串扰抑制，先核对[四项设置的取值和组合限制](qubit-picking.html#hardware-options)。
 
 ## 2. 逻辑自动选位与固定物理比特
 
@@ -122,6 +122,6 @@ else:
 
 ## 下一步
 
-- [13 真机选位与配置](qubit-picking.html)　查看如何根据拓扑耦合边挑选物理比特及真机四项配置实测对照。
-- [14 常见问题](troubleshooting.html)　查看超时恢复、回执处理与常见报错速查表。
+- [14 真机选位与配置](qubit-picking.html)　查看如何根据拓扑耦合边挑选物理比特及真机四项配置实测对照。
+- [15 常见问题](troubleshooting.html)　查看超时恢复、回执处理与常见报错速查表。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_qiskit_config.ipynb)

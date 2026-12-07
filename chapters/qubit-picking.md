@@ -97,7 +97,7 @@ else:
 
 ## 3. 真机的四项配置 {#hardware-options}
 
-在 Core 和 Qiskit 中，这四项都写入 `configuration_data`。以下默认值适用于本源悟空系列的逻辑线路。换设备后请先核对[Core 设备能力](devices.html)或 [Qiskit 设备能力](qiskit-config.html)。
+在 Core、Qiskit 和 PennyLane 中，这四项都写入 `configuration_data`。以下默认值适用于本源悟空系列的逻辑线路。换设备后请先核对[Core 设备能力](devices.html)、[Qiskit 设备能力](qiskit-config.html)或 [PennyLane 设备能力](pennylane-config.html#config)。
 
 ### 比特映射
 
@@ -142,5 +142,6 @@ else:
 
 - [05 设备与配置](devices.html)　查看 Core SDK 中的真机与云模拟器配置写法。
 - [10 映射与编译](qiskit-config.html)　返回 Qiskit 日常选位与云模拟器衔接示例。
-- [14 常见问题](troubleshooting.html)　查看超时恢复与常见报错速查表。
+- [13 配置与选位（PennyLane）](pennylane-config.html)　查看 PennyLane 中的物理选位与云模拟器衔接示例。
+- [15 常见问题](troubleshooting.html)　查看超时恢复与常见报错速查表。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_qubit_picking.ipynb)

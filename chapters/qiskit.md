@@ -83,12 +83,12 @@ elif job is not None:
 
 在 `origin:WK_C180` 真机（`shots=128`）上的典型输出形如：`Counts: {'00': 64, '01': 5, '10': 3, '11': 56}`。
 
-本源真机开启[读出修正](qubit-picking.html#hardware-options)后，`get_counts()` 仍返回原始整数计数。如需读取同一任务的修正分布，见[第 13 章的 `job.provider_outputs()` 用法](qubit-picking.html)。
+本源真机开启[读出修正](qubit-picking.html#hardware-options)后，`get_counts()` 仍返回原始整数计数。如需读取同一任务的修正分布，见[第 14 章的 `job.provider_outputs()` 用法](qubit-picking.html)。
 
 ### 3.3 超时或只拿到回执怎么办 {#recover}
 
 - **等待超时**：原任务仍在云端运行，稍后对**同一个 `job`** 再次调用 `job.result(timeout=300)` 即可。
-- **只收到回执**：若 `confirm()` 返回 `PreparedSubmissionReceipt`，调用只读方法 `prepared.recover()` 查询原提交（完整恢复代码见 [14 常见问题](troubleshooting.html)）。
+- **只收到回执**：若 `confirm()` 返回 `PreparedSubmissionReceipt`，调用只读方法 `prepared.recover()` 查询原提交（完整恢复代码见 [15 常见问题](troubleshooting.html)）。
 
 ## 下一步
 

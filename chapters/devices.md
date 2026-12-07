@@ -40,7 +40,7 @@ pprint(compiler_configuration_schema(resource, include_execution_paths=True))
 
 本源悟空系列真机可配置**比特映射、线路优化、读出误差修正和串扰噪声抑制**。本源光量子真机只提供前两项。请以当前设备返回的可用选项为准。
 
-同时调整多个选项时，请先查看[第 13 章的取值和组合限制](qubit-picking.html#hardware-options)。
+同时调整多个选项时，请先查看[第 14 章的取值和组合限制](qubit-picking.html#hardware-options)。
 
 ## 2. 不同设备支持哪些计算结果 {#sim-modes}
 
@@ -79,7 +79,7 @@ logical_config = JobSubmissionConfig(
 
 ### 3.2 自己指定物理比特
 
-先通过 `get_capabilities(backend_id, scheduler=scheduler)` 查看芯片当前在线的物理比特与直连耦合边（选位思路见[第 13 章](qubit-picking.html)），再挑一对在线直连比特，使用 OpenQASM 3 的 `$0`、`$1` 语法编写线路，并关闭重映射和优化：
+先通过 `get_capabilities(backend_id, scheduler=scheduler)` 查看芯片当前在线的物理比特与直连耦合边（选位思路见[第 14 章](qubit-picking.html)），再挑一对在线直连比特，使用 OpenQASM 3 的 `$0`、`$1` 语法编写线路，并关闭重映射和优化：
 
 ```python
 from quantum_source_sdk.backends import get_capabilities
@@ -199,5 +199,5 @@ single_config = JobSubmissionConfig(
 
 - [06 报价与提交](submission.html)　把选好的配置和对应线路传给 `prepare_submission` 获取报价，核对后再确认。
 - [07 查询与结果](results.html)　按提交编号或任务编号查询进度并读取计数、概率或复数振幅。
-- [13 真机选位与配置](qubit-picking.html#hardware-options)　查看真机四项配置的详细作用、组合限制与实测对比。
+- [14 真机选位与配置](qubit-picking.html#hardware-options)　查看真机四项配置的详细作用、组合限制与实测对比。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_devices.ipynb)

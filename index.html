@@ -387,7 +387,7 @@
     .studio-grid .anno-pane { flex-basis: 75%; }
   }
 </style>
-<link rel="stylesheet" href="./assets/studio.css?v=7">
+<link rel="stylesheet" href="./assets/studio.css?v=16-1">
 </head>
 <body class="anno-closed">
   <div class="studio-bar">
@@ -1771,7 +1771,7 @@ let manifestCache = null;
 
 async function loadList() {
   if (!manifestCache) {
-    const res = await fetch("./chapters.json?v=15-3");
+    const res = await fetch("./chapters.json?v=16-1");
     manifestCache = await res.json();
   }
   fileListCache = manifestCache.files || [];
@@ -1786,7 +1786,7 @@ async function openFile(rawName) {
   await loadList();
   const mapped = legacyMap[rawName] || rawName;
   const target = fileListCache.includes(mapped) ? mapped : "index.md";
-  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=15-3");
+  const res = await fetch("./chapters/" + encodeURIComponent(target) + "?v=16-1");
   const content = await res.text();
   if(!roomForNav.matches) showContents(false);
   currentFile = target;

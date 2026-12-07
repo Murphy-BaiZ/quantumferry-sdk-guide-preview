@@ -4,7 +4,7 @@
 
 ## 1. 等待超时或中断后如何找回原任务（切勿重提）
 
-无论在 Core 还是 Qiskit 中，遇到 `TimeoutError` **只代表本地停止了等待**，云端任务仍在排队或运行。**切勿重跑 `prepare + confirm`**（否则会新建重复任务并双倍扣费），请按手头持有的对象恢复：
+无论在 Core、Qiskit 还是 PennyLane 中，遇到 `TimeoutError` **只代表本地停止了等待**，云端任务仍在排队或运行。**切勿重跑 `prepare + confirm`**（否则会新建重复任务并双倍扣费），请按手头持有的对象恢复：
 
 ### 1.1 Core SDK 恢复写法
 
@@ -48,6 +48,26 @@ service = QuantumSourceService(currency="OPEN")
 
 Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.recover()` 恢复。拿到任务对象后，按[第 09 章](qiskit-primitives.html)读取采样计数或期望值。
 
+### 1.3 PennyLane 插件恢复与排队取消写法 {#pennylane-recover}
+
+- **同一会话已有 `job` 超时**：稍后直接对**同一个 `job`** 再次调用 `job.result(timeout=300)`。
+- **确认过程中断**：用原有的 `prepared.recover()` 查询已尝试提交的任务（不会补发未提交的任务）；全部子任务就绪后调用 `.result(timeout=300)` 还原测量值。
+- **内核已重启、`job` 变量丢失**：凭准备阶段保存的 `submission_ids` 逐条调用 `scheduler.wait_for_submission(...)` 拉回底层结果。
+- **排队期撤回**：任务仍在平台 `"queued"` 阶段时可调用 `dev.cancel_job(submission_id)` 申请取消。
+
+```python
+# 场景 A：仍在原会话中，查询已尝试提交的批次并等待结果
+# recovered_job = prepared.recover()
+# print(recovered_job.submission_ids, recovered_job.platform_job_ids)
+# print(recovered_job.result(timeout=300))
+
+# 场景 B：内核重启后，用保存的单个 submission_id 找回底层结果
+# from quantum_source_sdk import SchedulerClient
+# scheduler = SchedulerClient()
+# record = scheduler.wait_for_submission("<saved_submission_id>", timeout_seconds=300)
+# print(scheduler.download_job_result(record).get_counts())
+```
+
 ## 2. 常见报错与排查速查
 
 | 遇到的报错或现象 | 原因 | 解决办法 |
@@ -84,5 +104,5 @@ Sampler 和 Estimator 分别用 `prepared_sampler.recover()` 和 `prepared_est.r
 
 ## 下一步
 
-- [15 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
+- [16 版本更新说明](release-notes.html)　查看当前 SDK 版本的接口变更与更新记录。
 - [下载本页 Notebook（.ipynb）](sdk_user_guide_troubleshooting.ipynb)
