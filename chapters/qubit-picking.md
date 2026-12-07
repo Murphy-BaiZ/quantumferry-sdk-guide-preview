@@ -8,9 +8,7 @@
 
 1. **当前在线比特（`available_qubits`）**：所选物理编号必须都在当前在线列表中，避开维护或离线比特。
 2. **门作用的连接关系（`coupling_map`）**：双比特门应落在直接相连的物理比特对上。
-3. **是否支持跨比特路由与门分解**：
-   - **Qiskit** 可先调 `backend.transpile(qc, physical_qubits=...)` 在本地自动分解并对比不同候选比特对的转译门深（`depth()`）。
-   - **Core（物理 OpenQASM 3）与 PennyLane** 在固定物理比特时会关闭云端映射与优化（`mapping=False, optimization=False`），**不会自动跨非相邻比特插入路由**。若线路包含三比特门（如 `Toffoli`）或跨非相邻比特的操作，建议直接使用默认的自动选位（Core 物理写法见[第 05 章](devices.html#physical-qubits)）。
+3. **是否自动跨比特路由与门分解**：Qiskit 可先调 `backend.transpile(...)` 在本地自动拆解门并对比门深；Core（物理 OpenQASM 3）与 PennyLane 在固定选位时会关闭云端映射与优化（`mapping=False, optimization=False`），**不会自动跨非相邻比特插入路由**——若线路包含三比特门（如 `Toffoli`）或跨非相邻比特操作，请直接使用默认的自动选位（Core 物理写法见[第 05 章](devices.html#physical-qubits)）。
 
 ### 1.1 Qiskit：筛选直连比特对并本地对比门深
 
